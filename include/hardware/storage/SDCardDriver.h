@@ -1,7 +1,7 @@
 /**
  * @file SDCardDriver.h
  * @brief SD card driver for TF card slot - Hardware Abstraction Layer
- * 
+ *
  * Manages SD card initialization, mounting, and file operations.
  * Supports FAT32 format for database and asset storage.
  * Part of Hardware Abstraction Layer (HAL).
@@ -11,14 +11,17 @@
 #define SDCARD_DRIVER_H
 
 #include <Arduino.h>
-#include <SD.h>
 #include <FS.h>
+#include <SD_MMC.h>
 #include "config/Config.h"
+
+// Ensure File type is available
+using fs::File;
 
 /**
  * @class SDCardDriver
  * @brief Singleton hardware driver for SD card
- * 
+ *
  * Handles SD card operations:
  * - Mount/unmount
  * - File operations (open, read, write, delete)
@@ -141,9 +144,6 @@ private:
     SDCardDriver& operator=(const SDCardDriver&) = delete;
 
     bool m_mounted;
-    SPIClass m_spi;
 };
 
 #endif // SDCARD_DRIVER_H
-
-

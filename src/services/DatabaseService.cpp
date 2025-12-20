@@ -39,9 +39,9 @@ bool DatabaseService::init() {
     }
 
     // Create database directory if it doesn't exist
-    if (!SDCardDriver::getInstance().exists("/database")) {
-        if (!SDCardDriver::getInstance().createDirectory("/database")) {
-            DEBUG_PRINTLN("[DatabaseService] Failed to create database directory");
+    if (!SDCardDriver::getInstance().fileExists("/db")) {
+        if (!SDCardDriver::getInstance().createDir("/db")) {
+            DEBUG_PRINTLN("[DatabaseService] Failed to create /db directory");
             return false;
         }
     }
@@ -144,13 +144,13 @@ bool DatabaseService::createTables() {
 bool DatabaseService::executeSQL(const String& sql) {
     char* errMsg = nullptr;
     int result = sqlite3_exec(m_db, sql.c_str(), nullptr, nullptr, &errMsg);
-    
+
     if (result != SQLITE_OK) {
         DEBUG_PRINTF("[DatabaseService] SQL error: %s\n", errMsg);
         sqlite3_free(errMsg);
         return false;
     }
-    
+
     return true;
 }
 
@@ -160,11 +160,11 @@ int DatabaseService::createUser(const User& user) {
 
     String sql = "INSERT INTO users (username, profile_image_path) VALUES ('" +
                  user.getUsername() + "', '" + user.getProfileImagePath() + "');";
-    
+
     if (executeSQL(sql)) {
         return sqlite3_last_insert_rowid(m_db);
     }
-    
+
     return -1;
 }
 
@@ -172,7 +172,7 @@ User* DatabaseService::getUserById(int id) {
     if (!m_initialized) return nullptr;
 
     String sql = "SELECT id, username, profile_image_path FROM users WHERE id = " + String(id) + ";";
-    
+
     sqlite3_stmt* stmt;
     if (sqlite3_prepare_v2(m_db, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
         return nullptr;
@@ -183,7 +183,7 @@ User* DatabaseService::getUserById(int id) {
         int userId = sqlite3_column_int(stmt, 0);
         String username = String((const char*)sqlite3_column_text(stmt, 1));
         String profilePath = String((const char*)sqlite3_column_text(stmt, 2));
-        
+
         user = new User(userId, username, profilePath);
     }
 
@@ -198,7 +198,7 @@ User** DatabaseService::getAllUsers(int& count) {
     }
 
     String sql = "SELECT id, username, profile_image_path FROM users;";
-    
+
     sqlite3_stmt* stmt;
     if (sqlite3_prepare_v2(m_db, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
         count = 0;
@@ -225,7 +225,7 @@ User** DatabaseService::getAllUsers(int& count) {
         int userId = sqlite3_column_int(stmt, 0);
         String username = String((const char*)sqlite3_column_text(stmt, 1));
         String profilePath = String((const char*)sqlite3_column_text(stmt, 2));
-        
+
         users[index++] = new User(userId, username, profilePath);
     }
 
@@ -239,7 +239,7 @@ bool DatabaseService::updateUser(const User& user) {
     String sql = "UPDATE users SET username = '" + user.getUsername() +
                  "', profile_image_path = '" + user.getProfileImagePath() +
                  "' WHERE id = " + String(user.getId()) + ";";
-    
+
     return executeSQL(sql);
 }
 
@@ -257,7 +257,7 @@ bool DatabaseService::saveAppConfig(const AppConfig& config) {
     String sql = "INSERT OR REPLACE INTO app_configs (user_id, app_name, enabled, config_json) VALUES (" +
                  String(config.userId) + ", '" + config.appName + "', " +
                  String(config.enabled ? 1 : 0) + ", '" + config.configJson + "');";
-    
+
     return executeSQL(sql);
 }
 
@@ -266,7 +266,7 @@ AppConfig* DatabaseService::getAppConfig(int userId, const String& appName) {
 
     String sql = "SELECT id, user_id, app_name, enabled, config_json FROM app_configs " +
                  String("WHERE user_id = ") + String(userId) + " AND app_name = '" + appName + "';";
-    
+
     sqlite3_stmt* stmt;
     if (sqlite3_prepare_v2(m_db, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
         return nullptr;
@@ -294,7 +294,7 @@ AppConfig** DatabaseService::getUserAppConfigs(int userId, int& count) {
 
     String sql = "SELECT id, user_id, app_name, enabled, config_json FROM app_configs WHERE user_id = " +
                  String(userId) + " AND enabled = 1;";
-    
+
     sqlite3_stmt* stmt;
     if (sqlite3_prepare_v2(m_db, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
         count = 0;
@@ -324,7 +324,7 @@ AppConfig** DatabaseService::getUserAppConfigs(int userId, int& count) {
         config->appName = String((const char*)sqlite3_column_text(stmt, 2));
         config->enabled = sqlite3_column_int(stmt, 3) == 1;
         config->configJson = String((const char*)sqlite3_column_text(stmt, 4));
-        
+
         configs[index++] = config;
     }
 
@@ -337,7 +337,7 @@ bool DatabaseService::deleteAppConfig(int userId, const String& appName) {
 
     String sql = "DELETE FROM app_configs WHERE user_id = " + String(userId) +
                  " AND app_name = '" + appName + "';";
-    
+
     return executeSQL(sql);
 }
 
@@ -346,10 +346,10 @@ bool DatabaseService::saveToken(int userId, const String& appName, const String&
     if (!m_initialized) return false;
 
     String encryptedToken = encrypt(token);
-    
+
     String sql = "INSERT OR REPLACE INTO api_tokens (user_id, app_name, token_encrypted, token_type) VALUES (" +
                  String(userId) + ", '" + appName + "', '" + encryptedToken + "', '" + tokenType + "');";
-    
+
     return executeSQL(sql);
 }
 
@@ -358,7 +358,7 @@ String DatabaseService::getToken(int userId, const String& appName) {
 
     String sql = "SELECT token_encrypted FROM api_tokens WHERE user_id = " + String(userId) +
                  " AND app_name = '" + appName + "';";
-    
+
     sqlite3_stmt* stmt;
     if (sqlite3_prepare_v2(m_db, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
         return "";
@@ -379,7 +379,7 @@ bool DatabaseService::deleteToken(int userId, const String& appName) {
 
     String sql = "DELETE FROM api_tokens WHERE user_id = " + String(userId) +
                  " AND app_name = '" + appName + "';";
-    
+
     return executeSQL(sql);
 }
 
@@ -389,7 +389,7 @@ bool DatabaseService::saveSetting(int userId, const String& key, const String& v
 
     String sql = "INSERT OR REPLACE INTO settings (user_id, setting_key, setting_value) VALUES (" +
                  String(userId) + ", '" + key + "', '" + value + "');";
-    
+
     return executeSQL(sql);
 }
 
@@ -398,7 +398,7 @@ String DatabaseService::getSetting(int userId, const String& key, const String& 
 
     String sql = "SELECT setting_value FROM settings WHERE user_id = " + String(userId) +
                  " AND setting_key = '" + key + "';";
-    
+
     sqlite3_stmt* stmt;
     if (sqlite3_prepare_v2(m_db, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
         return defaultValue;
@@ -463,4 +463,3 @@ String DatabaseService::decrypt(const String& ciphertext) {
 
     return plaintext;
 }
-

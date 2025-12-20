@@ -1,7 +1,7 @@
 /**
  * @file Notification.h
  * @brief Notification model - MVC Model Layer
- * 
+ *
  * Represents a notification from any app.
  * Part of MVC architecture - Model layer.
  */
@@ -25,7 +25,7 @@ struct Notification {
     uint32_t timestampMs;  // Timestamp in milliseconds
     uint16_t iconColor;    // Icon color (RGB565)
     bool isRead;           // Read status
-    
+
     Notification()
         : id(0)
         , userId(0)
@@ -36,7 +36,7 @@ struct Notification {
         , timestampMs(0)
         , iconColor(0xFFFF)
         , isRead(false) {}
-    
+
     Notification(const String& app, const String& t, const String& msg, uint32_t ts)
         : id(0)
         , userId(0)
@@ -49,8 +49,4 @@ struct Notification {
         , isRead(false) {}
 };
 
-// Maximum number of notifications to keep in memory
-#define MAX_NOTIFICATIONS 50
-
 #endif // NOTIFICATION_H
-

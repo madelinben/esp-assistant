@@ -4,7 +4,9 @@
  */
 
 #include "views/apps/slack/SlackView.h"
+#include <TFT_eSPI.h>
 #include "hardware/display/DisplayDriver.h"
+#include "controllers/apps/slack/SlackController.h"
 
 SlackView::SlackView()
     : m_controller(nullptr)
@@ -12,7 +14,7 @@ SlackView::SlackView()
     , m_notificationCount(0)
     , m_currentIndex(0)
     , m_lastUpdate(0) {
-    
+
     m_isActive = false;
     m_lastTouch = {0, 0, false, 0};
 }
@@ -25,13 +27,13 @@ SlackView::~SlackView() {
 
 void SlackView::onEnter() {
     DEBUG_PRINTLN("[SlackView] Entering...");
-    
+
     m_isActive = true;
     m_controller = &SlackController::getInstance();
-    
+
     // Load notifications
     loadNotifications();
-    
+
     DEBUG_PRINTF("[SlackView] Loaded %d notifications\n", m_notificationCount);
 }
 
@@ -52,7 +54,7 @@ void SlackView::update() {
 void SlackView::render() {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Clear background
@@ -75,7 +77,7 @@ void SlackView::render() {
         sprite->fillCircle(badgeX, badgeY, 15, TFT_RED);
         sprite->setTextColor(TFT_WHITE);
         sprite->setTextDatum(MC_DATUM);
-        
+
         char countStr[4];
         snprintf(countStr, sizeof(countStr), "%d", m_notificationCount);
         sprite->drawString(countStr, badgeX, badgeY);
@@ -84,7 +86,7 @@ void SlackView::render() {
     // Render notification or empty state
     if (m_notificationCount > 0 && m_currentIndex < m_notificationCount) {
         renderNotification(m_notifications[m_currentIndex]);
-        
+
         // Draw pagination indicators
         if (m_notificationCount > 1) {
             sprite->setTextColor(TFT_DARKGREY);
@@ -107,13 +109,13 @@ void SlackView::render() {
 void SlackView::renderNotification(const SlackNotification& notif) {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Draw notification icon in center
     int16_t iconRadius = 40;
     int16_t iconY = SCREEN_CENTER_Y - 30;
-    
+
     // Icon background based on type
     uint16_t iconColor = TFT_BLUE;
     switch (notif.type) {
@@ -132,14 +134,14 @@ void SlackView::renderNotification(const SlackNotification& notif) {
         default:
             iconColor = TFT_DARKGREY;
     }
-    
+
     sprite->fillCircle(SCREEN_CENTER_X, iconY, iconRadius, iconColor);
-    
+
     // Draw icon symbol (simplified)
     sprite->setTextColor(TFT_WHITE);
     sprite->setTextDatum(MC_DATUM);
     sprite->setTextSize(3);
-    
+
     const char* symbol = "?";
     switch (notif.type) {
         case SlackNotificationType::MESSAGE:
@@ -166,12 +168,12 @@ void SlackView::renderNotification(const SlackNotification& notif) {
     // Draw message text (wrapped)
     sprite->setTextColor(TFT_WHITE);
     sprite->setTextDatum(TC_DATUM);
-    
+
     String message = notif.text;
     if (message.length() > 60) {
         message = message.substring(0, 57) + "...";
     }
-    
+
     // Word wrap at ~30 chars per line
     int16_t textY = iconY + iconRadius + 45;
     int charPerLine = 30;
@@ -192,7 +194,7 @@ void SlackView::renderNotification(const SlackNotification& notif) {
 void SlackView::renderNoNotifications() {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Draw large checkmark or icon
@@ -254,8 +256,7 @@ void SlackView::loadNotifications() {
         m_notifications = nullptr;
     }
 
-    // Allocate array for notifications
-    const int MAX_NOTIFICATIONS = 20;
+    // Allocate array for notifications (using MAX_NOTIFICATIONS from Config.h)
     m_notifications = new SlackNotification[MAX_NOTIFICATIONS];
 
     // Get notifications from controller
@@ -283,7 +284,7 @@ void SlackView::previousNotification() {
 void SlackView::dismissCurrentNotification() {
     if (m_notificationCount == 0 || !m_controller) return;
 
-    DEBUG_PRINTF("[SlackView] Dismissing notification: %s\n", 
+    DEBUG_PRINTF("[SlackView] Dismissing notification: %s\n",
                  m_notifications[m_currentIndex].channelName.c_str());
 
     // Mark as read (TODO: implement in controller)
@@ -306,5 +307,3 @@ void SlackView::dismissCurrentNotification() {
 PageView* createSlackView() {
     return new SlackView();
 }
-
-

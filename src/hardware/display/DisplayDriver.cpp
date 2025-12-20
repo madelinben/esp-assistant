@@ -1,151 +1,135 @@
 /**
  * @file DisplayDriver.cpp
- * @brief Implementation of DisplayDriver
+ * @brief Implementation of the DisplayDriver class
+ *
+ * Wraps the low-level ST77916 QSPI driver from the WaveshareDrivers library.
  */
 
 #include "hardware/display/DisplayDriver.h"
+#include <Arduino.h>
+#include <esp_log.h>
 
-DisplayDriver& DisplayDriver::getInstance() {
+// Include the Waveshare driver library
+#include "I2CDriver.h"
+#include "TCA9554PWR.h"
+#include "DisplayST77916.h"
+
+// Include esp_lcd for panel handle
+extern "C" {
+    #include "esp_lcd_panel_ops.h"
+}
+
+// Panel handle is defined in DisplayST77916.cpp
+extern esp_lcd_panel_handle_t panel_handle;
+
+static const char* TAG = "DisplayDriver";
+
+DisplayDriver::DisplayDriver()
+    : m_initialized(false)
+    , m_brightness(50)
+{
+}
+
+DisplayDriver::~DisplayDriver()
+{
+    // Cleanup if needed
+}
+
+DisplayDriver& DisplayDriver::getInstance()
+{
     static DisplayDriver instance;
     return instance;
 }
 
-DisplayDriver::DisplayDriver() 
-    : m_sprite(nullptr)
-    , m_initialized(false) {
-}
-
-DisplayDriver::~DisplayDriver() {
-    if (m_sprite) {
-        delete m_sprite;
-    }
-}
-
-bool DisplayDriver::init() {
+bool DisplayDriver::init()
+{
     if (m_initialized) {
+        ESP_LOGW(TAG, "Display already initialized");
         return true;
     }
 
-    DEBUG_PRINTLN("[DisplayDriver] Initializing...");
+    ESP_LOGI(TAG, "========================================");
+    ESP_LOGI(TAG, "Initializing Display Driver");
+    ESP_LOGI(TAG, "========================================");
 
-    // Setup backlight PWM
-    ledcSetup(0, 5000, 8);  // Channel 0, 5kHz, 8-bit resolution
-    ledcAttachPin(TFT_BL, 0);
-    
-    // Initialize TFT
-    m_tft.init();
-    m_tft.setRotation(0);
-    m_tft.fillScreen(TFT_BLACK);
-    
-    DEBUG_PRINTLN("[DisplayDriver] TFT initialized");
+    // Step 1: Initialize I2C (required for GPIO expander)
+    ESP_LOGI(TAG, "Step 1: Initializing I2C...");
+    I2C_Init();
 
-    // Create sprite for double-buffering in PSRAM
-    m_sprite = new TFT_eSprite(&m_tft);
-    if (!m_sprite) {
-        DEBUG_PRINTLN("[DisplayDriver] ERROR: Failed to create sprite");
-        return false;
-    }
+    // Step 2: Initialize GPIO expander (controls LCD reset)
+    ESP_LOGI(TAG, "Step 2: Initializing GPIO expander...");
+    TCA9554PWR_Init(0x00);
 
-    // Allocate sprite buffer in PSRAM (large buffer)
-    m_sprite->setColorDepth(16);  // RGB565
-    bool created = m_sprite->createSprite(WIDTH, HEIGHT);
-    
-    if (!created) {
-        DEBUG_PRINTLN("[DisplayDriver] ERROR: Failed to allocate sprite buffer");
-        delete m_sprite;
-        m_sprite = nullptr;
-        return false;
-    }
+    // Step 3: Initialize backlight
+    ESP_LOGI(TAG, "Step 3: Initializing backlight...");
+    Backlight_Init();
 
-    DEBUG_PRINTF("[DisplayDriver] Sprite buffer allocated: %dx%d (%d bytes)\n", 
-                 WIDTH, HEIGHT, WIDTH * HEIGHT * 2);
-
-    // Set default brightness
-    setBrightness(200);  // 80% brightness
-    
-    // Clear to black
-    clear(TFT_BLACK);
-    swapBuffers();
+    // Step 4: Initialize ST77916 display (includes QSPI setup and panel init)
+    ESP_LOGI(TAG, "Step 4: Initializing ST77916 display...");
+    ST77916_Init();
 
     m_initialized = true;
-    DEBUG_PRINTLN("[DisplayDriver] Initialized successfully");
-    
+    ESP_LOGI(TAG, "========================================");
+    ESP_LOGI(TAG, "Display initialization complete");
+    ESP_LOGI(TAG, "========================================");
+
     return true;
 }
 
-void DisplayDriver::setBrightness(uint8_t brightness) {
-    ledcWrite(0, brightness);  // PWM channel 0 for backlight
+void DisplayDriver::fillScreen(uint16_t color)
+{
+    if (!m_initialized) {
+        ESP_LOGE(TAG, "Display not initialized!");
+        return;
+    }
+
+    LCD_Fill(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, color);
 }
 
-void DisplayDriver::swapBuffers() {
-    if (m_sprite) {
-        m_sprite->pushSprite(0, 0);
+void DisplayDriver::fillRect(int x, int y, int width, int height, uint16_t color)
+{
+    if (!m_initialized) {
+        ESP_LOGE(TAG, "Display not initialized!");
+        return;
+    }
+
+    // Clamp to screen bounds
+    if (x < 0) { width += x; x = 0; }
+    if (y < 0) { height += y; y = 0; }
+    if (x + width > SCREEN_WIDTH) width = SCREEN_WIDTH - x;
+    if (y + height > SCREEN_HEIGHT) height = SCREEN_HEIGHT - y;
+
+    if (width <= 0 || height <= 0) return;
+
+    LCD_Fill(x, y, x + width, y + height, color);
+}
+
+void DisplayDriver::drawBitmap(int x, int y, int width, int height, const uint16_t* data)
+{
+    if (!m_initialized || panel_handle == NULL) {
+        ESP_LOGE(TAG, "Display not initialized!");
+        return;
+    }
+
+    // Use esp_lcd panel API for bitmap drawing
+    esp_lcd_panel_draw_bitmap(panel_handle, x, y, x + width, y + height, data);
+}
+
+void DisplayDriver::setBrightness(uint8_t brightness)
+{
+    if (brightness > 100) brightness = 100;
+    m_brightness = brightness;
+    Set_Backlight(brightness);
+}
+
+void DisplayDriver::setDisplayOn(bool on)
+{
+    if (panel_handle != NULL) {
+        esp_lcd_panel_disp_on_off(panel_handle, on);
     }
 }
 
-void DisplayDriver::clear(uint16_t color) {
-    if (m_sprite) {
-        m_sprite->fillSprite(color);
-    }
+void* DisplayDriver::getPanelHandle() const
+{
+    return (void*)panel_handle;
 }
-
-void DisplayDriver::drawCircularBorder(uint16_t color, uint16_t width) {
-    if (!m_sprite) return;
-    
-    // Draw circular border rings
-    for (uint16_t i = 0; i < width; i++) {
-        m_sprite->drawCircle(SCREEN_CENTER_X, SCREEN_CENTER_Y, RADIUS - i, color);
-    }
-}
-
-void DisplayDriver::drawCurvedText(const char* text, float angleStart, float radius, uint16_t color) {
-    if (!m_sprite || !text) return;
-    
-    m_sprite->setTextColor(color);
-    m_sprite->setTextDatum(MC_DATUM);  // Middle center
-    
-    size_t len = strlen(text);
-    float angleStep = 15.0f;  // Degrees between characters
-    float currentAngle = angleStart;
-    
-    for (size_t i = 0; i < len; i++) {
-        float rad = currentAngle * DEG_TO_RAD;
-        int16_t x = SCREEN_CENTER_X + (int16_t)(radius * sin(rad));
-        int16_t y = SCREEN_CENTER_Y - (int16_t)(radius * cos(rad));
-        
-        char str[2] = {text[i], '\0'};
-        m_sprite->drawString(str, x, y);
-        
-        currentAngle += angleStep;
-    }
-}
-
-bool DisplayDriver::isInsideCircle(int16_t x, int16_t y) const {
-    int16_t dx = x - SCREEN_CENTER_X;
-    int16_t dy = y - SCREEN_CENTER_Y;
-    return (dx * dx + dy * dy) <= (RADIUS * RADIUS);
-}
-
-void DisplayDriver::drawPixelClipped(int16_t x, int16_t y, uint16_t color) {
-    if (m_sprite && isInsideCircle(x, y)) {
-        m_sprite->drawPixel(x, y, color);
-    }
-}
-
-void DisplayDriver::fillCircleClipped(int16_t x, int16_t y, int16_t r, uint16_t color) {
-    if (!m_sprite) return;
-    
-    // Only draw pixels inside the circular display bounds
-    for (int16_t dy = -r; dy <= r; dy++) {
-        for (int16_t dx = -r; dx <= r; dx++) {
-            if (dx * dx + dy * dy <= r * r) {
-                int16_t px = x + dx;
-                int16_t py = y + dy;
-                if (isInsideCircle(px, py)) {
-                    m_sprite->drawPixel(px, py, color);
-                }
-            }
-        }
-    }
-}
-

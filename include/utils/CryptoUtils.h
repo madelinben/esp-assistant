@@ -1,7 +1,7 @@
 /**
  * @file CryptoUtils.h
  * @brief Cryptographic utilities for encryption/decryption
- * 
+ *
  * Provides AES-256 encryption for secure storage of sensitive data.
  * Part of MVC architecture - Utility layer.
  */
@@ -10,6 +10,7 @@
 #define CRYPTO_UTILS_H
 
 #include <Arduino.h>
+#include "config/Config.h"
 #include "mbedtls/aes.h"
 #include "mbedtls/md.h"
 #include "mbedtls/pkcs5.h"
@@ -17,7 +18,7 @@
 /**
  * @class CryptoUtils
  * @brief Cryptographic utilities
- * 
+ *
  * Features:
  * - AES-256 encryption/decryption
  * - PBKDF2 key derivation
@@ -54,7 +55,7 @@ public:
      * @param derivedKey Output derived key buffer
      * @return true if successful
      */
-    static bool deriveKey(const String& password, const String& salt, 
+    static bool deriveKey(const String& password, const String& salt,
                          int iterations, int keyLength, uint8_t* derivedKey);
 
     /**
@@ -115,20 +116,18 @@ public:
 private:
     // AES block size (16 bytes)
     static const int AES_BLOCK_SIZE = 16;
-    
+
     // AES-256 key size (32 bytes)
     static const int AES_KEY_SIZE = 32;
-    
+
     // Default PBKDF2 iterations
     static const int DEFAULT_PBKDF2_ITERATIONS = 10000;
 
     // Helper: Apply PKCS7 padding
     static void applyPadding(uint8_t* data, int dataLength, int blockSize, int& paddedLength);
-    
+
     // Helper: Remove PKCS7 padding
     static int removePadding(const uint8_t* data, int dataLength);
 };
 
 #endif // CRYPTO_UTILS_H
-
-

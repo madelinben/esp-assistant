@@ -1,7 +1,7 @@
 /**
  * @file TouchController.h
  * @brief Touch input controller - MVC Controller Layer
- * 
+ *
  * Processes touch input from hardware and generates high-level events.
  * Part of MVC architecture - Controller layer.
  */
@@ -11,24 +11,9 @@
 
 #include <Arduino.h>
 #include "hardware/touch/TouchDriver.h"
+#include "config/Config.h"
 
-/**
- * @enum TouchEvent
- * @brief High-level touch events
- */
-enum class TouchEvent {
-    NONE,
-    TAP,
-    DOUBLE_TAP,
-    LONG_PRESS,
-    DRAG_START,
-    DRAG_MOVE,
-    DRAG_END,
-    SWIPE_UP,
-    SWIPE_DOWN,
-    SWIPE_LEFT,
-    SWIPE_RIGHT
-};
+// TouchEvent enum is defined in Config.h to avoid conflicts
 
 /**
  * @struct TouchPoint
@@ -44,7 +29,7 @@ struct TouchPoint {
 /**
  * @class TouchController
  * @brief Controller for touch input processing
- * 
+ *
  * Converts raw touch data from HAL into high-level events.
  * Handles gesture detection and touch state management.
  */
@@ -98,5 +83,3 @@ private:
 };
 
 #endif // TOUCH_CONTROLLER_H
-
-

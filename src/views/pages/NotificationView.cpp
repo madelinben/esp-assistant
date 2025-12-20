@@ -4,14 +4,16 @@
  */
 
 #include "views/pages/NotificationView.h"
+#include <TFT_eSPI.h>
 #include "hardware/display/DisplayDriver.h"
+#include "models/Notification.h"
 
 NotificationView::NotificationView()
     : m_notifications(nullptr)
     , m_notificationCount(0)
     , m_currentIndex(0)
     , m_scrollOffset(0) {
-    
+
     m_isActive = false;
     m_lastTouch = {0, 0, false, 0};
 }
@@ -24,10 +26,10 @@ NotificationView::~NotificationView() {
 
 void NotificationView::onEnter() {
     DEBUG_PRINTLN("[NotificationView] Entering...");
-    
+
     m_isActive = true;
     loadNotifications();
-    
+
     DEBUG_PRINTF("[NotificationView] Loaded %d notifications\n", m_notificationCount);
 }
 
@@ -43,7 +45,7 @@ void NotificationView::update() {
 void NotificationView::render() {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Clear background
@@ -66,7 +68,7 @@ void NotificationView::render() {
         sprite->fillCircle(badgeX, badgeY, 15, TFT_RED);
         sprite->setTextColor(TFT_WHITE);
         sprite->setTextDatum(MC_DATUM);
-        
+
         char countStr[4];
         snprintf(countStr, sizeof(countStr), "%d", m_notificationCount);
         sprite->drawString(countStr, badgeX, badgeY);
@@ -83,7 +85,7 @@ void NotificationView::render() {
     sprite->setTextColor(TFT_DARKGREY);
     sprite->setTextDatum(BC_DATUM);
     if (m_notificationCount > 0) {
-        sprite->drawString("Swipe: Navigate • Tap: Read • Long: Clear all", 
+        sprite->drawString("Swipe: Navigate • Tap: Read • Long: Clear all",
                           SCREEN_CENTER_X, SCREEN_HEIGHT - 5);
     } else {
         sprite->drawString("Swipe down to go back", SCREEN_CENTER_X, SCREEN_HEIGHT - 5);
@@ -93,18 +95,18 @@ void NotificationView::render() {
 void NotificationView::renderNotifications() {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite || m_notificationCount == 0) return;
 
     // Render current notification (centered)
     if (m_currentIndex >= 0 && m_currentIndex < m_notificationCount) {
         const Notification& notif = m_notifications[m_currentIndex];
-        
+
         // Draw app icon/badge
         int16_t iconY = SCREEN_CENTER_Y - 60;
         int16_t iconRadius = 30;
         sprite->fillCircle(SCREEN_CENTER_X, iconY, iconRadius, notif.iconColor);
-        
+
         // Draw app name on icon
         sprite->setTextColor(TFT_WHITE);
         sprite->setTextDatum(MC_DATUM);
@@ -133,7 +135,7 @@ void NotificationView::renderNotifications() {
         if (message.length() > 60) {
             message = message.substring(0, 57) + "...";
         }
-        
+
         int16_t msgY = iconY + iconRadius + 55;
         int charPerLine = 30;
         for (int i = 0; i < message.length(); i += charPerLine) {
@@ -156,7 +158,7 @@ void NotificationView::renderNotifications() {
         // Draw page indicator
         if (m_notificationCount > 1) {
             char pageStr[16];
-            snprintf(pageStr, sizeof(pageStr), "%d / %d", 
+            snprintf(pageStr, sizeof(pageStr), "%d / %d",
                     m_currentIndex + 1, m_notificationCount);
             sprite->setTextColor(TFT_DARKGREY);
             sprite->setTextDatum(BC_DATUM);
@@ -168,7 +170,7 @@ void NotificationView::renderNotifications() {
 void NotificationView::renderEmptyState() {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Draw checkmark
@@ -222,44 +224,37 @@ void NotificationView::loadNotifications() {
     }
 
     // Allocate notification array
-    const int MAX_NOTIFICATIONS = 20;
     m_notifications = new Notification[MAX_NOTIFICATIONS];
     m_notificationCount = 0;
 
     // TODO: Load actual notifications from apps
     // For now, create some placeholder notifications
-    
+
     // Example notification from Slack
-    m_notifications[m_notificationCount++] = {
-        .appName = "Slack",
-        .title = "New message",
-        .message = "You have a new message from John in #general",
-        .timestamp = "2 min ago",
-        .iconColor = TFT_PURPLE,
-        .isRead = false
-    };
+    m_notifications[m_notificationCount] = Notification("Slack", "New message",
+        "You have a new message from John in #general", millis());
+    m_notifications[m_notificationCount].timestamp = "2 min ago";
+    m_notifications[m_notificationCount].iconColor = TFT_PURPLE;
+    m_notificationCount++;
 
     // Example from Spotify
-    m_notifications[m_notificationCount++] = {
-        .appName = "Spotify",
-        .title = "Now playing",
-        .message = "Bohemian Rhapsody by Queen",
-        .timestamp = "5 min ago",
-        .iconColor = TFT_GREEN,
-        .isRead = false
-    };
+    m_notifications[m_notificationCount] = Notification("Spotify", "Now playing",
+        "Bohemian Rhapsody by Queen", millis());
+    m_notifications[m_notificationCount].timestamp = "5 min ago";
+    m_notifications[m_notificationCount].iconColor = TFT_GREEN;
+    m_notificationCount++;
 
     m_currentIndex = 0;
-    
+
     DEBUG_PRINTF("[NotificationView] Loaded %d notifications\n", m_notificationCount);
 }
 
 void NotificationView::clearAllNotifications() {
     DEBUG_PRINTLN("[NotificationView] Clearing all notifications");
-    
+
     m_notificationCount = 0;
     m_currentIndex = 0;
-    
+
     // TODO: Actually clear notifications from system
 }
 
@@ -287,5 +282,3 @@ void NotificationView::previousNotification() {
 PageView* createNotificationView() {
     return new NotificationView();
 }
-
-

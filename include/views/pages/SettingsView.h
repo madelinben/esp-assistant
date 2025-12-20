@@ -1,7 +1,7 @@
 /**
  * @file SettingsView.h
  * @brief Settings page view - MVC View Layer
- * 
+ *
  * Device settings page with hexagonal grid of setting categories.
  * Part of MVC architecture - View layer (page).
  */
@@ -21,20 +21,20 @@
  * @brief Settings category types
  */
 enum class SettingsCategory {
-    DISPLAY,
-    AUDIO,
-    NETWORK,
-    POWER,
-    APPS,
-    USER,
-    ABOUT,
-    LOGOUT
+    SETTINGS_DISPLAY,
+    SETTINGS_AUDIO,
+    SETTINGS_NETWORK,
+    SETTINGS_POWER,
+    SETTINGS_APPS,
+    SETTINGS_USER,
+    SETTINGS_ABOUT,
+    SETTINGS_LOGOUT
 };
 
 /**
  * @class SettingsView
  * @brief Settings page
- * 
+ *
  * Features:
  * - Hexagonal grid of setting categories
  * - Display settings (brightness)
@@ -88,5 +88,3 @@ private:
 PageView* createSettingsView();
 
 #endif // SETTINGS_VIEW_H
-
-

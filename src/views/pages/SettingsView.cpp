@@ -4,6 +4,8 @@
  */
 
 #include "views/pages/SettingsView.h"
+#include <TFT_eSPI.h>
+#include "hardware/display/DisplayDriver.h"
 #include "controllers/NavigationController.h"
 
 // Global callback wrappers
@@ -68,10 +70,10 @@ static void onLogout() {
 
 SettingsView::SettingsView()
     : m_grid(nullptr)
-    , m_selectedCategory(SettingsCategory::DISPLAY)
+    , m_selectedCategory(SettingsCategory::SETTINGS_DISPLAY)
     , m_isDragging(false)
     , m_inSubMenu(false) {
-    
+
     m_isActive = false;
     m_lastTouch = {0, 0, false, 0};
 }
@@ -84,7 +86,7 @@ SettingsView::~SettingsView() {
 
 void SettingsView::onEnter() {
     DEBUG_PRINTLN("[SettingsView] Entering...");
-    
+
     m_isActive = true;
     m_inSubMenu = false;
     g_settingsView = this;
@@ -113,7 +115,7 @@ void SettingsView::update() {
 void SettingsView::render() {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Clear background
@@ -137,7 +139,7 @@ void SettingsView::render() {
 
         // Draw hexagonal grid
         if (m_grid) {
-            m_grid->render();
+            m_grid->render(display.getTFT());
         }
 
         // Draw current user info at bottom
@@ -201,14 +203,14 @@ void SettingsView::loadSettingsCategories() {
     m_grid->clear();
 
     // Add setting categories
-    createCategoryIcon(SettingsCategory::DISPLAY, "Display");
-    createCategoryIcon(SettingsCategory::AUDIO, "Audio");
-    createCategoryIcon(SettingsCategory::NETWORK, "Network");
-    createCategoryIcon(SettingsCategory::POWER, "Power");
-    createCategoryIcon(SettingsCategory::APPS, "Apps");
-    createCategoryIcon(SettingsCategory::USER, "User");
-    createCategoryIcon(SettingsCategory::ABOUT, "About");
-    createCategoryIcon(SettingsCategory::LOGOUT, "Logout");
+    createCategoryIcon(SettingsCategory::SETTINGS_DISPLAY, "Display");
+    createCategoryIcon(SettingsCategory::SETTINGS_AUDIO, "Audio");
+    createCategoryIcon(SettingsCategory::SETTINGS_NETWORK, "Network");
+    createCategoryIcon(SettingsCategory::SETTINGS_POWER, "Power");
+    createCategoryIcon(SettingsCategory::SETTINGS_APPS, "Apps");
+    createCategoryIcon(SettingsCategory::SETTINGS_USER, "User");
+    createCategoryIcon(SettingsCategory::SETTINGS_ABOUT, "About");
+    createCategoryIcon(SettingsCategory::SETTINGS_LOGOUT, "Logout");
 
     DEBUG_PRINTF("[SettingsView] Loaded %d categories\n", m_grid->getItemCount());
 }
@@ -221,35 +223,35 @@ void SettingsView::createCategoryIcon(SettingsCategory category, const char* lab
 
     // Set color based on category
     switch (category) {
-        case SettingsCategory::DISPLAY:
+        case SettingsCategory::SETTINGS_DISPLAY:
             item.backgroundColor = TFT_BLUE;
             item.onTap = onDisplaySettings;
             break;
-        case SettingsCategory::AUDIO:
+        case SettingsCategory::SETTINGS_AUDIO:
             item.backgroundColor = TFT_PURPLE;
             item.onTap = onAudioSettings;
             break;
-        case SettingsCategory::NETWORK:
+        case SettingsCategory::SETTINGS_NETWORK:
             item.backgroundColor = TFT_GREEN;
             item.onTap = onNetworkSettings;
             break;
-        case SettingsCategory::POWER:
+        case SettingsCategory::SETTINGS_POWER:
             item.backgroundColor = TFT_YELLOW;
             item.onTap = onPowerSettings;
             break;
-        case SettingsCategory::APPS:
+        case SettingsCategory::SETTINGS_APPS:
             item.backgroundColor = TFT_CYAN;
             item.onTap = onAppsSettings;
             break;
-        case SettingsCategory::USER:
+        case SettingsCategory::SETTINGS_USER:
             item.backgroundColor = TFT_MAGENTA;
             item.onTap = onUserSettings;
             break;
-        case SettingsCategory::ABOUT:
+        case SettingsCategory::SETTINGS_ABOUT:
             item.backgroundColor = TFT_LIGHTGREY;
             item.onTap = onAbout;
             break;
-        case SettingsCategory::LOGOUT:
+        case SettingsCategory::SETTINGS_LOGOUT:
             item.backgroundColor = TFT_RED;
             item.onTap = onLogout;
             break;
@@ -260,36 +262,34 @@ void SettingsView::createCategoryIcon(SettingsCategory category, const char* lab
 
 void SettingsView::showDisplaySettings() {
     m_inSubMenu = true;
-    m_selectedCategory = SettingsCategory::DISPLAY;
+    m_selectedCategory = SettingsCategory::SETTINGS_DISPLAY;
     // TODO: Implement display settings submenu
 }
 
 void SettingsView::showAudioSettings() {
     m_inSubMenu = true;
-    m_selectedCategory = SettingsCategory::AUDIO;
+    m_selectedCategory = SettingsCategory::SETTINGS_AUDIO;
     // TODO: Implement audio settings submenu
 }
 
 void SettingsView::showNetworkSettings() {
     m_inSubMenu = true;
-    m_selectedCategory = SettingsCategory::NETWORK;
+    m_selectedCategory = SettingsCategory::SETTINGS_NETWORK;
     // TODO: Implement network settings submenu
 }
 
 void SettingsView::showPowerSettings() {
     m_inSubMenu = true;
-    m_selectedCategory = SettingsCategory::POWER;
+    m_selectedCategory = SettingsCategory::SETTINGS_POWER;
     // TODO: Implement power settings submenu
 }
 
 void SettingsView::showAbout() {
     m_inSubMenu = true;
-    m_selectedCategory = SettingsCategory::ABOUT;
+    m_selectedCategory = SettingsCategory::SETTINGS_ABOUT;
     // TODO: Show device information
 }
 
 PageView* createSettingsView() {
     return new SettingsView();
 }
-
-
