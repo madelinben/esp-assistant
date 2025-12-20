@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS users (
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,              -- PBKDF2 hashed password
     password_salt TEXT NOT NULL,              -- Salt for password hashing
+    pin_hash TEXT,                            -- Hashed 4-digit PIN for quick login
+    pin_salt TEXT,                            -- Salt for PIN hashing
     display_name TEXT,
     profile_image_path TEXT,                  -- Path to profile image on SD card
     created_at INTEGER NOT NULL,              -- Unix timestamp

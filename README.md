@@ -124,14 +124,14 @@ All secrets and credentials are stored in a `.env` file (never committed to Git)
    # WiFi (required)
    WIFI_SSID=YourNetworkName
    WIFI_PASSWORD=YourWiFiPassword
-   
+
    # Spotify API (optional)
    SPOTIFY_CLIENT_ID=your_spotify_client_id
    SPOTIFY_CLIENT_SECRET=your_spotify_client_secret
-   
+
    # Slack API (optional)
    SLACK_BOT_TOKEN=xoxb-your-bot-token
-   
+
    # Home Assistant (optional)
    HOME_ASSISTANT_URL=http://homeassistant.local:8123
    HOME_ASSISTANT_TOKEN=your-long-lived-access-token
