@@ -86,6 +86,30 @@ public:
      */
     bool deleteUser(int id);
 
+    // PIN operations
+    /**
+     * @brief Get user PIN hash
+     * @param userId User ID
+     * @return PIN hash or empty string if not set
+     */
+    String getUserPinHash(int userId) const;
+    
+    /**
+     * @brief Get user PIN salt
+     * @param userId User ID
+     * @return PIN salt or empty string if not set
+     */
+    String getUserPinSalt(int userId) const;
+    
+    /**
+     * @brief Set user PIN (hash and salt)
+     * @param userId User ID
+     * @param hash Hashed PIN
+     * @param salt Salt used for hashing
+     * @return true if successful
+     */
+    bool setUserPin(int userId, const String& hash, const String& salt);
+
     // App configuration operations
     /**
      * @brief Save app configuration

@@ -7,6 +7,7 @@ param(
     [switch]$Help,
     [string]$User = "",
     [string]$Password = "",
+    [string]$Pin = "",
     [string]$DisplayName = "",
     [int]$UserId = 0,
     [string]$App = "",
@@ -36,6 +37,11 @@ function Show-Help {
     Write-Host "Create User:" -ForegroundColor Green
     Write-Host "  .\Seed-Database.ps1 -User admin -Password SecurePass123"
     Write-Host "  .\Seed-Database.ps1 -User admin -Password pass123 -DisplayName 'Admin User'"
+    Write-Host "  .\Seed-Database.ps1 -User admin -Password pass123 -Pin 1234"
+    Write-Host "`n"
+    
+    Write-Host "Set User PIN:" -ForegroundColor Green
+    Write-Host "  .\Seed-Database.ps1 -UserId 1 -Pin 1234"
     Write-Host "`n"
 
     Write-Host "Add App Credential:" -ForegroundColor Green
@@ -130,6 +136,58 @@ except Exception as e:
     }
 }
 
+function Set-UserPin {
+    if ($UserId -le 0 -or $Pin -eq "") {
+        Write-Error "UserId and Pin are required!"
+        return $false
+    }
+    
+    if ($Pin.Length -ne 4 -or $Pin -notmatch '^\d{4}$') {
+        Write-Error "PIN must be exactly 4 digits!"
+        return $false
+    }
+
+    Write-Info "Setting PIN for user ID: $UserId"
+
+    $pinSalt = Get-Salt
+    $pinHash = Get-Hash $Pin $pinSalt
+
+    $pythonScript = @"
+import sqlite3
+import sys
+
+try:
+    conn = sqlite3.connect('$($DbPath.Replace('\', '/'))')
+    cursor = conn.cursor()
+
+    # Update PIN
+    cursor.execute('''
+        UPDATE users SET pin_hash=?, pin_salt=? WHERE id=?
+    ''', ('$pinHash', '$pinSalt', $UserId))
+
+    if cursor.rowcount == 0:
+        print('ERROR: User not found', file=sys.stderr)
+        sys.exit(1)
+
+    conn.commit()
+    conn.close()
+    print('SUCCESS')
+except Exception as e:
+    print(f'ERROR: {e}', file=sys.stderr)
+    sys.exit(1)
+"@
+
+    $result = $pythonScript | python -
+
+    if ($LASTEXITCODE -eq 0) {
+        Write-Success "PIN set successfully for user $UserId"
+        return $true
+    } else {
+        Write-Error "Failed to set PIN"
+        return $false
+    }
+}
+
 function New-User {
     if ($User -eq "" -or $Password -eq "") {
         Write-Error "Username and password are required!"
@@ -140,6 +198,20 @@ function New-User {
 
     $salt = Get-Salt
     $passwordHash = Get-Hash $Password $salt
+    $pinSalt = ""
+    $pinHash = ""
+    
+    # Handle optional PIN
+    if ($Pin -ne "") {
+        if ($Pin.Length -ne 4 -or $Pin -notmatch '^\d{4}$') {
+            Write-Error "PIN must be exactly 4 digits!"
+            return $false
+        }
+        $pinSalt = Get-Salt
+        $pinHash = Get-Hash $Pin $pinSalt
+        Write-Info "PIN will be set for this user"
+    }
+    
     $display = if ($DisplayName -eq "") { $User } else { $DisplayName }
     $timestamp = Get-Timestamp
 
@@ -151,11 +223,11 @@ try:
     conn = sqlite3.connect('$($DbPath.Replace('\', '/'))')
     cursor = conn.cursor()
 
-    # Insert user
+    # Insert user with PIN fields
     cursor.execute('''
-        INSERT INTO users (username, password_hash, password_salt, display_name, created_at, is_active)
-        VALUES (?, ?, ?, ?, ?, 1)
-    ''', ('$User', '$passwordHash', '$salt', '$display', $timestamp))
+        INSERT INTO users (username, password_hash, password_salt, pin_hash, pin_salt, display_name, created_at, is_active)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+    ''', ('$User', '$passwordHash', '$salt', '$pinHash' if '$pinHash' else None, '$pinSalt' if '$pinSalt' else None, '$display', $timestamp))
 
     user_id = cursor.lastrowid
 
@@ -311,6 +383,12 @@ if ($Init) {
 
 if ($User -ne "" -and $Password -ne "") {
     New-User
+    exit 0
+}
+
+# Set PIN for existing user
+if ($UserId -gt 0 -and $Pin -ne "" -and $App -eq "") {
+    Set-UserPin
     exit 0
 }
 

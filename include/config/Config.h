@@ -282,6 +282,27 @@
 #define HEX_ITEM_RADIUS     40
 #define HEX_SPACING         10
 
+// Home Menu Grid (Apple Watch style)
+#define CENTER_ICON_SIZE    80   // Center app icon size
+#define RING1_ICON_SIZE     60   // First ring icon size
+#define RING2_ICON_SIZE     50   // Second ring icon size
+#define RING1_RADIUS        90   // Distance from center to ring 1
+#define RING2_RADIUS        160  // Distance from center to ring 2
+#define RING1_COUNT         6    // Number of icons in ring 1
+#define RING2_COUNT         12   // Number of icons in ring 2
+
+// PIN Entry Configuration
+#define PIN_LENGTH          4    // 4-digit PIN
+#define MAX_PIN_ATTEMPTS    3    // Lockout after 3 failed attempts
+#define LOCKOUT_DURATION_MS 30000 // 30 second lockout
+#define PIN_DOT_RADIUS      10   // Size of PIN indicator dots
+#define PIN_DOT_SPACING     30   // Space between dots
+#define NUMBER_BUTTON_SIZE  60   // Size of number pad buttons
+#define NUMBER_BUTTON_SPACING 10 // Space between buttons
+
+// Session Configuration
+#define SESSION_TIMEOUT_MS  300000  // 5 minutes inactivity timeout
+
 // Touch Sensitivity
 #define TOUCH_DEADZONE      5
 #define DRAG_THRESHOLD      10

@@ -1,6 +1,6 @@
 # Data Model: User Authentication & Home Menu
 
-**Feature**: 001-user-auth-home-menu  
+**Feature**: 001-user-auth-home-menu
 **Date**: 2025-12-20
 
 ## Entities
@@ -105,7 +105,7 @@ Tracks home menu grid state.
 ### Authentication Flow
 
 ```
-[Boot] 
+[Boot]
    ↓
 [Health Check] → Pass → [Login Screen]
    ↓ Fail               ↓ Tap profile
@@ -160,4 +160,3 @@ pin_salt TEXT,    -- Salt for PIN hashing
 | Calendar | `data/assets/icons/apps/calendar.svg` | SVG 24×24 |
 | AI Assistant | `data/assets/icons/apps/ai-assistant.svg` | SVG 24×24 |
 | Desktop Launcher | `data/assets/icons/apps/desktop-launcher.svg` | SVG 24×24 |
-

@@ -1,6 +1,6 @@
 # Implementation Plan: User Authentication & Apple Watch Style Home Menu
 
-**Branch**: `001-user-auth-home-menu` | **Date**: 2025-12-20 | **Spec**: [spec.md](./spec.md)  
+**Branch**: `001-user-auth-home-menu` | **Date**: 2025-12-20 | **Spec**: [spec.md](./spec.md)
 **Input**: Feature specification from `/specs/001-user-auth-home-menu/spec.md`
 
 ## Summary
@@ -9,14 +9,14 @@ Implement a complete user authentication flow with PIN entry and an Apple Watch 
 
 ## Technical Context
 
-**Language/Version**: C++ (C++11), Arduino-ESP32 v3.x (ESP-IDF 5.x)  
-**Primary Dependencies**: WaveshareDrivers (ST77916, CST816, TCA9554PWR), Wire, SPI  
-**Storage**: SQLite database on SD card (FAT32), SVG assets  
-**Testing**: Hardware testing on device (no unit test framework)  
-**Target Platform**: ESP32-S3-Touch-LCD-1.85C (Waveshare)  
-**Project Type**: Embedded single project (MVC architecture)  
-**Performance Goals**: 30+ FPS, <100ms touch latency, <500ms PIN validation  
-**Constraints**: 512KB SRAM + 8MB PSRAM, 360×360 circular display, offline-capable  
+**Language/Version**: C++ (C++11), Arduino-ESP32 v3.x (ESP-IDF 5.x)
+**Primary Dependencies**: WaveshareDrivers (ST77916, CST816, TCA9554PWR), Wire, SPI
+**Storage**: SQLite database on SD card (FAT32), SVG assets
+**Testing**: Hardware testing on device (no unit test framework)
+**Target Platform**: ESP32-S3-Touch-LCD-1.85C (Waveshare)
+**Project Type**: Embedded single project (MVC architecture)
+**Performance Goals**: 30+ FPS, <100ms touch latency, <500ms PIN validation
+**Constraints**: 512KB SRAM + 8MB PSRAM, 360×360 circular display, offline-capable
 **Scale/Scope**: Single user device, 6-10 apps, battery-powered
 
 ## Constitution Check

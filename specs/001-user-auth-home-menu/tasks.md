@@ -1,7 +1,7 @@
 # Tasks: User Authentication & Apple Watch Style Home Menu
 
-**Input**: Design documents from `/specs/001-user-auth-home-menu/`  
-**Prerequisites**: plan.md ✅, spec.md ✅, research.md ✅, data-model.md ✅, contracts/ ✅  
+**Input**: Design documents from `/specs/001-user-auth-home-menu/`
+**Prerequisites**: plan.md ✅, spec.md ✅, research.md ✅, data-model.md ✅, contracts/ ✅
 **Tests**: Not included (hardware testing on device, no unit test framework per plan.md)
 
 **Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
@@ -29,10 +29,10 @@ Following established MVC structure per constitution:
 
 **Purpose**: Project initialization and base class creation
 
-- [ ] T001 Create PageView base class header in include/views/pages/PageView.h
-- [ ] T002 Create PageView base class implementation in src/views/pages/PageView.cpp
-- [ ] T003 [P] Add TouchEvent enum and TouchPoint struct to include/controllers/TouchController.h
-- [ ] T004 [P] Add UI constants (SCREEN_WIDTH, SCREEN_CENTER_X, etc.) to include/config/Config.h
+- [x] T001 Create PageView base class header in include/views/pages/PageView.h (EXISTS in NavigationController.h)
+- [x] T002 Create PageView base class implementation in src/views/pages/PageView.cpp (EXISTS - abstract class)
+- [x] T003 [P] Add TouchEvent enum and TouchPoint struct to include/controllers/TouchController.h (EXISTS)
+- [x] T004 [P] Add UI constants (SCREEN_WIDTH, SCREEN_CENTER_X, etc.) to include/config/Config.h (UPDATED)
 
 ---
 
@@ -42,17 +42,17 @@ Following established MVC structure per constitution:
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T005 Create UserSession model header in include/models/UserSession.h
-- [ ] T006 Create UserSession model implementation in src/models/UserSession.cpp
-- [ ] T007 [P] Extend AuthService header with PIN validation methods in include/services/AuthService.h
-- [ ] T008 [P] Implement PIN validation (hashPin, validatePin, hasPin) in src/services/AuthService.cpp
-- [ ] T009 Create AuthController header with singleton pattern in include/controllers/AuthController.h
-- [ ] T010 Implement AuthController (validatePin, lockout, session) in src/controllers/AuthController.cpp
-- [ ] T011 [P] Extend NavigationController header with stack operations in include/controllers/NavigationController.h
-- [ ] T012 [P] Implement NavigationController stack (push, pop, popToRoot) in src/controllers/NavigationController.cpp
-- [ ] T013 [P] Create SvgLoader utility header in include/utils/SvgLoader.h
-- [ ] T014 [P] Implement SvgLoader (load, pre-render to RGB565) in src/utils/SvgLoader.cpp
-- [ ] T015 Add PIN seed script support in scripts/Seed-Database.ps1
+- [x] T005 Create UserSession model header in include/models/UserSession.h
+- [x] T006 Create UserSession model implementation in src/models/UserSession.cpp
+- [x] T007 [P] Extend AuthService header with PIN validation methods in include/services/AuthService.h
+- [x] T008 [P] Implement PIN validation (hashPin, validatePin, hasPin) in src/services/AuthService.cpp
+- [x] T009 Create AuthController header with singleton pattern in include/controllers/AuthController.h
+- [x] T010 Implement AuthController (validatePin, lockout, session) in src/controllers/AuthController.cpp
+- [x] T011 [P] Extend NavigationController header with stack operations in include/controllers/NavigationController.h
+- [x] T012 [P] Implement NavigationController stack (push, pop, popToRoot) in src/controllers/NavigationController.cpp
+- [x] T013 [P] Create SvgLoader utility header in include/utils/SvgLoader.h
+- [x] T014 [P] Implement SvgLoader (load, pre-render to RGB565) in src/utils/SvgLoader.cpp
+- [x] T015 Add PIN seed script support in scripts/Seed-Database.ps1
 
 **Checkpoint**: Foundation ready - user story implementation can now begin
 
@@ -230,7 +230,7 @@ Phase 2 (Foundational) ──────────┤ ← BLOCKS all user sto
 T007: Extend AuthService header with PIN validation methods
 T008: Implement PIN validation in AuthService.cpp
 
-# Worker B: NavigationController extension  
+# Worker B: NavigationController extension
 T011: Extend NavigationController header with stack operations
 T012: Implement NavigationController stack operations
 
@@ -286,4 +286,3 @@ T014: Implement SvgLoader (load, pre-render to RGB565)
 - Stop at any checkpoint to validate story independently
 - This is an embedded project - test on actual hardware
 - No unit tests per constitution (hardware testing only)
-
