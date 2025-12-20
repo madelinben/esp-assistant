@@ -1,8 +1,8 @@
 # Feature Specification: User Authentication & Apple Watch Style Home Menu
 
-**Feature Branch**: `001-user-auth-home-menu`  
-**Created**: 2025-12-20  
-**Status**: Draft  
+**Feature Branch**: `001-user-auth-home-menu`
+**Created**: 2025-12-20
+**Status**: Draft
 **Input**: Implement user authentication with PIN and Apple Watch style home menu
 
 ## User Scenarios & Testing *(mandatory)*
