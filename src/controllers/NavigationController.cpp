@@ -44,7 +44,7 @@ bool NavigationController::init() {
 void NavigationController::registerDefaultRoutes() {
     // TODO: Register default routes
     // These will be defined when page views are implemented
-    
+
     // Example routes:
     // registerRoute({"/"         , "Home"        , createHomeView        , nullptr, false, nullptr});
     // registerRoute({"/lock"     , "Lock"        , createLockView        , nullptr, false, nullptr});
@@ -74,7 +74,7 @@ bool NavigationController::navigateTo(const char* path, bool clearStack) {
     // Check route guard
     if (!canActivateRoute(route)) {
         DEBUG_PRINTF("[NavigationController] Access denied: %s\n", path);
-        
+
         // Redirect to guard's redirect path
         if (route->guard) {
             const char* redirectPath = route->guard->getRedirectPath();
@@ -128,7 +128,7 @@ bool NavigationController::goBack() {
     // Exit current page
     PageView* currentPage = m_stack.back();
     currentPage->onExit();
-    
+
     // Remove from stack
     m_stack.pop_back();
     cleanupPage(currentPage);
@@ -137,7 +137,7 @@ bool NavigationController::goBack() {
     if (!m_stack.empty()) {
         PageView* previousPage = m_stack.back();
         previousPage->onEnter();
-        
+
         // Update current route (search for matching route)
         // TODO: Store route reference in page or maintain route stack
         m_currentRoute = nullptr;  // Will need to track this better
@@ -170,7 +170,7 @@ void NavigationController::reset() {
         cleanupPage(page);
     }
     m_stack.clear();
-    
+
     m_currentRoute = nullptr;
 
     // Navigate to root if it exists
@@ -210,8 +210,9 @@ void NavigationController::update() {
 
 void NavigationController::render() {
     PageView* currentPage = getCurrentPage();
-    if (currentPage) {
+    if (currentPage && currentPage->isDirty()) {
         currentPage->render();
+        currentPage->clearDirty();
     }
 }
 
@@ -247,13 +248,80 @@ void NavigationController::cleanupPage(PageView* page) {
     }
 }
 
-// LoginGuard implementation
-bool LoginGuard::canActivate(const Route* route) {
-    // TODO: Implement AuthService and uncomment
-    // return AuthService::getInstance().isAuthenticated();
-    
-    DEBUG_PRINTLN("[LoginGuard] TODO: Implement authentication check");
-    return true;  // Temporary - allow all for now
+// ========================================
+// Direct stack operations
+// ========================================
+
+void NavigationController::push(PageView* view) {
+    if (!view) {
+        DEBUG_PRINTLN("[NavigationController] ERROR: Cannot push null view");
+        return;
+    }
+
+    DEBUG_PRINTF("[NavigationController] Pushing view: %s\n", view->getName());
+
+    // Exit current page if any
+    if (!m_stack.empty()) {
+        m_stack.back()->onExit();
+    }
+
+    // Push new view
+    m_stack.push_back(view);
+    view->onEnter();
+
+    DEBUG_PRINTF("[NavigationController] Stack depth: %d\n", m_stack.size());
 }
 
+bool NavigationController::pop() {
+    return goBack();
+}
 
+void NavigationController::popToRoot() {
+    DEBUG_PRINTLN("[NavigationController] Popping to root...");
+
+    // Exit current page
+    if (!m_stack.empty()) {
+        m_stack.back()->onExit();
+    }
+
+    // Remove all but first page
+    while (m_stack.size() > 1) {
+        PageView* page = m_stack.back();
+        m_stack.pop_back();
+        cleanupPage(page);
+    }
+
+    // Enter root page
+    if (!m_stack.empty()) {
+        m_stack.front()->onEnter();
+    }
+
+    m_currentRoute = m_rootRoute;
+    DEBUG_PRINTF("[NavigationController] At root. Stack depth: %d\n", m_stack.size());
+}
+
+void NavigationController::replace(PageView* view) {
+    if (!view) {
+        DEBUG_PRINTLN("[NavigationController] ERROR: Cannot replace with null view");
+        return;
+    }
+
+    DEBUG_PRINTF("[NavigationController] Replacing current view with: %s\n", view->getName());
+
+    // Exit and cleanup current page
+    if (!m_stack.empty()) {
+        PageView* current = m_stack.back();
+        current->onExit();
+        m_stack.pop_back();
+        cleanupPage(current);
+    }
+
+    // Push new view
+    m_stack.push_back(view);
+    view->onEnter();
+}
+
+// LoginGuard implementation
+bool LoginGuard::canActivate(const Route* route) {
+    return AuthService::getInstance().isAuthenticated();
+}

@@ -1,7 +1,7 @@
 /**
  * @file DatabaseService.h
  * @brief SQLite database service with encryption - MVC Service Layer
- * 
+ *
  * Manages local SQLite database on SD card with AES-256 encryption
  * for sensitive data (API tokens, user data).
  * Part of MVC architecture - Service layer.
@@ -29,7 +29,7 @@ struct AppConfig {
 /**
  * @class DatabaseService
  * @brief Singleton service for database operations
- * 
+ *
  * Handles all database operations including user management,
  * app configurations, and encrypted token storage.
  */
@@ -50,6 +50,12 @@ public:
      * @brief Close database connection
      */
     void close();
+
+    /**
+     * @brief Check if database is initialized
+     * @return true if initialized
+     */
+    bool isInitialized() const { return m_initialized; }
 
     // User operations
     /**
@@ -85,6 +91,30 @@ public:
      * @return true if successful
      */
     bool deleteUser(int id);
+
+    // PIN operations
+    /**
+     * @brief Get user PIN hash
+     * @param userId User ID
+     * @return PIN hash or empty string if not set
+     */
+    String getUserPinHash(int userId) const;
+
+    /**
+     * @brief Get user PIN salt
+     * @param userId User ID
+     * @return PIN salt or empty string if not set
+     */
+    String getUserPinSalt(int userId) const;
+
+    /**
+     * @brief Set user PIN (hash and salt)
+     * @param userId User ID
+     * @param hash Hashed PIN
+     * @param salt Salt used for hashing
+     * @return true if successful
+     */
+    bool setUserPin(int userId, const String& hash, const String& salt);
 
     // App configuration operations
     /**
@@ -178,16 +208,19 @@ private:
 
     bool createTables();
     bool executeSQL(const String& sql);
-    
+
     // Encryption helpers
     String encrypt(const String& plaintext);
     String decrypt(const String& ciphertext);
 
+    // Encryption key management
+    bool loadOrGenerateEncryptionKey();
+
     sqlite3* m_db;
     bool m_initialized;
-    const char* m_dbPath = "/sd/database/assistant.db";
-    const char* m_encryptionKey = "CHANGE_ME_SECURE_KEY_32_BYTES!";  // TODO: Use secure key storage
+    const char* m_dbPath = "/sdcard/database/esp-assistant.db";  // SD_MMC mounts at /sdcard
+    uint8_t m_encryptionKey[32];  // Loaded from NVS or generated on first boot
+    bool m_keyLoaded;
 };
 
 #endif // DATABASE_SERVICE_H
-

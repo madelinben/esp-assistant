@@ -26,8 +26,11 @@ bool SDCardDriver::init() {
 
     DEBUG_PRINTLN("[SDCardDriver] Initializing SD card (SD_MMC 1-bit mode)...");
 
+    // Configure SD_MMC pins explicitly for ESP32-S3
+    // Waveshare ESP32-S3-Touch-LCD-1.85C uses: CLK=14, CMD=17, D0=16
+    SD_MMC.setPins(14, 17, 16);  // CLK, CMD, D0
+
     // Try to mount SD card using SD_MMC in 1-bit mode
-    // Hardware: CLK=14, CMD=17, D0=16
     if (!SD_MMC.begin("/sdcard", true)) {  // true = 1-bit mode
         DEBUG_PRINTLN("[SDCardDriver] ERROR: Failed to mount SD card");
         DEBUG_PRINTLN("[SDCardDriver] Check:");
@@ -115,8 +118,13 @@ uint64_t SDCardDriver::getFreeSpace() {
 }
 
 bool SDCardDriver::fileExists(const char* path) {
-    if (!m_mounted) return false;
-    return SD_MMC.exists(path);
+    if (!m_mounted) {
+        Serial.printf("[SDCardDriver] fileExists(%s): not mounted\n", path);
+        return false;
+    }
+    bool exists = SD_MMC.exists(path);
+    Serial.printf("[SDCardDriver] fileExists(%s): %s\n", path, exists ? "YES" : "NO");
+    return exists;
 }
 
 bool SDCardDriver::dirExists(const char* path) {

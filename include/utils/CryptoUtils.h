@@ -72,6 +72,21 @@ public:
     static void generateSalt(uint8_t* salt, int length);
 
     /**
+     * @brief Generate random salt as hex string
+     * @param length Salt length in bytes
+     * @return Hex-encoded salt string
+     */
+    static String generateSaltString(int length);
+
+    /**
+     * @brief Hash data with salt using SHA-256
+     * @param data Data to hash
+     * @param salt Salt value
+     * @return Hex-encoded hash string
+     */
+    static String hashWithSalt(const char* data, const char* salt);
+
+    /**
      * @brief Encode binary data to Base64
      * @param data Binary data
      * @param length Data length

@@ -1,29 +1,34 @@
 /**
  * @file LoginView.h
- * @brief Login page view with user selection grid - MVC View Layer
- * 
- * User selection screen displaying user profiles in hexagonal grid.
+ * @brief Login page view with user profile and PIN entry trigger - MVC View Layer
+ *
+ * Displays user profile image centered on screen with username below.
+ * Tapping the profile navigates to PIN entry view.
  * Part of MVC architecture - View layer (page).
+ *
+ * Uses double-buffered rendering for flicker-free display.
  */
 
 #ifndef LOGIN_VIEW_H
 #define LOGIN_VIEW_H
 
 #include "controllers/NavigationController.h"
-#include "views/layouts/HexagonalGrid.h"
 #include "services/DatabaseService.h"
 #include "services/AuthService.h"
+#include "models/User.h"
+#include "utils/SvgLoader.h"
+#include "hardware/display/DisplayDriver.h"
 
 /**
  * @class LoginView
- * @brief User selection/login page
- * 
+ * @brief User login page with profile display
+ *
  * Features:
- * - Hexagonal grid of user profiles
- * - Profile image + username
- * - Tap to login
- * - Drag to scroll (if many users)
- * - Visual feedback on selection
+ * - Circular profile image centered on screen
+ * - Username displayed below image
+ * - Fallback icon when no profile image
+ * - Tap profile to navigate to PIN entry
+ * - Double-buffered rendering (no flicker)
  */
 class LoginView : public PageView {
 public:
@@ -46,14 +51,27 @@ public:
     const char* getName() const override { return "Login"; }
 
 private:
-    void loadUsers();
-    void createUserIcon(User* user);
-    void onUserSelected(int userId);
-    
-    HexagonalGrid* m_grid;
-    TouchPoint m_lastTouch;
-    bool m_isDragging;
-    int m_selectedUserId;
+    void loadUserProfile();
+    void renderToBuffer();
+    void drawBufferPixel(int x, int y, uint16_t color);
+    void drawBufferCircle(int cx, int cy, int radius, uint16_t color, bool filled);
+    void drawBufferText(int x, int y, const char* text, uint16_t color, uint8_t size);
+    void drawBufferCenteredText(int y, const char* text, uint16_t color, uint8_t size);
+    void onProfileTapped();
+    bool isPointInProfile(int16_t x, int16_t y) const;
+    bool allocateFrameBuffer();
+    void freeFrameBuffer();
+
+    User* m_user;
+    RenderedIcon* m_profileIcon;
+    bool m_useDefaultIcon;
+    int m_profileRadius;
+    int m_profileCenterX;
+    int m_profileCenterY;
+
+    // Frame buffer for double-buffered rendering
+    uint16_t* m_frameBuffer;
+    bool m_bufferAllocated;
 };
 
 /**
@@ -63,5 +81,3 @@ private:
 PageView* createLoginView();
 
 #endif // LOGIN_VIEW_H
-
-

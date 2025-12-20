@@ -28,10 +28,10 @@
 #define FEATURE_SERIAL_DEBUG        1   // Basic serial output
 #define FEATURE_GPIO_INIT           1   // GPIO setup
 #define FEATURE_DISPLAY_INIT        1   // Display driver (uses esp_lcd ST77916)
-#define FEATURE_TOUCH_INIT          0   // Touch driver
+#define FEATURE_TOUCH_INIT          1   // Touch driver (CST816T)
 #define FEATURE_AUDIO_INIT          0   // Audio driver
-#define FEATURE_STORAGE_INIT        0   // SD card
-#define FEATURE_DATABASE_INIT       0   // SQLite database
+#define FEATURE_STORAGE_INIT        1   // SD card (required for database)
+#define FEATURE_DATABASE_INIT       1   // SQLite database
 #define FEATURE_WIFI_INIT           0   // WiFi connectivity
 #define FEATURE_SERVICES_INIT       0   // App services
 #define FEATURE_APP_INIT            0   // Full app
@@ -263,11 +263,8 @@
 // ============================================================================
 
 // Display Dimensions (for circular 360x360 display)
-#define SCREEN_WIDTH        360
-#define SCREEN_HEIGHT       360
-#define SCREEN_RADIUS       180
-#define SCREEN_CENTER_X     180
-#define SCREEN_CENTER_Y     180
+// NOTE: SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_RADIUS, SCREEN_CENTER_X/Y
+// are defined as constexpr in DisplayDriver.h - use those instead
 
 // Performance
 #define TARGET_FPS          30
@@ -282,6 +279,27 @@
 #define HEX_ITEM_RADIUS     40
 #define HEX_SPACING         10
 
+// Home Menu Grid (Apple Watch style)
+#define CENTER_ICON_SIZE    80   // Center app icon size
+#define RING1_ICON_SIZE     60   // First ring icon size
+#define RING2_ICON_SIZE     50   // Second ring icon size
+#define RING1_RADIUS        90   // Distance from center to ring 1
+#define RING2_RADIUS        160  // Distance from center to ring 2
+#define RING1_COUNT         6    // Number of icons in ring 1
+#define RING2_COUNT         12   // Number of icons in ring 2
+
+// PIN Entry Configuration
+#define PIN_LENGTH          4    // 4-digit PIN
+#define MAX_PIN_ATTEMPTS    3    // Lockout after 3 failed attempts
+#define LOCKOUT_DURATION_MS 30000 // 30 second lockout
+#define PIN_DOT_RADIUS      10   // Size of PIN indicator dots
+#define PIN_DOT_SPACING     30   // Space between dots
+#define NUMBER_BUTTON_SIZE  60   // Size of number pad buttons
+#define NUMBER_BUTTON_SPACING 10 // Space between buttons
+
+// Session Configuration
+#define SESSION_TIMEOUT_MS  300000  // 5 minutes inactivity timeout
+
 // Touch Sensitivity
 #define TOUCH_DEADZONE      5
 #define DRAG_THRESHOLD      10
@@ -289,8 +307,8 @@
 #define TAP_MAX_DURATION    300  // ms
 
 // Database Configuration
-#define DB_PATH             "/db/esp-assistant.db"  // Path on SD card
-#define DB_ENCRYPTION_KEY   "CHANGE_ME_IN_PRODUCTION"  // TODO: Implement secure key storage
+#define DB_PATH             "/database/esp-assistant.db"  // Path on SD card (matches data/ folder)
+// Note: Encryption key is auto-generated and stored securely in ESP32 NVS (see DatabaseService)
 
 // Asset Configuration
 #define ASSET_BASE_PATH         "/assets"

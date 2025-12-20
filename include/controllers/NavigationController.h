@@ -1,7 +1,7 @@
 /**
  * @file NavigationController.h
  * @brief Navigation controller with routing and guards - MVC Controller Layer
- * 
+ *
  * Manages page navigation using stack-based routing with support
  * for route guards (authentication) and state preservation.
  * Part of MVC architecture - Controller layer.
@@ -34,7 +34,7 @@ struct Route {
 /**
  * @class NavigationController
  * @brief Singleton controller for page navigation
- * 
+ *
  * Features:
  * - Stack-based routing (push/pop)
  * - Route guards for authentication
@@ -97,6 +97,40 @@ public:
     size_t getStackDepth() const { return m_stack.size(); }
 
     /**
+     * @brief Push a page view directly onto the stack
+     * @param view Page view to push
+     */
+    void push(PageView* view);
+
+    /**
+     * @brief Pop current page from stack
+     * @return true if successful
+     */
+    bool pop();
+
+    /**
+     * @brief Pop all pages and return to root
+     */
+    void popToRoot();
+
+    /**
+     * @brief Replace current page with new page
+     * @param view New page view
+     */
+    void replace(PageView* view);
+
+    /**
+     * @brief Navigate back (alias for pop)
+     * @return true if successful
+     */
+    bool navigateBack() { return pop(); }
+
+    /**
+     * @brief Navigate to home (alias for popToRoot)
+     */
+    void navigateHome() { popToRoot(); }
+
+    /**
      * @brief Register a route
      * @param route Route to register
      */
@@ -147,6 +181,7 @@ private:
  */
 class PageView {
 public:
+    PageView() : m_isActive(false), m_isDirty(true) {}
     virtual ~PageView() {}
 
     /**
@@ -180,8 +215,24 @@ public:
      */
     virtual const char* getName() const = 0;
 
+    /**
+     * @brief Check if page needs to be redrawn
+     */
+    bool isDirty() const { return m_isDirty; }
+
+    /**
+     * @brief Mark page as needing redraw
+     */
+    void setDirty(bool dirty = true) { m_isDirty = dirty; }
+
+    /**
+     * @brief Mark page clean (after render)
+     */
+    void clearDirty() { m_isDirty = false; }
+
 protected:
     bool m_isActive;
+    bool m_isDirty;
 };
 
 /**
@@ -217,5 +268,3 @@ public:
 };
 
 #endif // NAVIGATION_CONTROLLER_H
-
-

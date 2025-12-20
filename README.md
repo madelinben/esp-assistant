@@ -124,31 +124,27 @@ All secrets and credentials are stored in a `.env` file (never committed to Git)
    # WiFi (required)
    WIFI_SSID=YourNetworkName
    WIFI_PASSWORD=YourWiFiPassword
-   
+
    # Spotify API (optional)
    SPOTIFY_CLIENT_ID=your_spotify_client_id
    SPOTIFY_CLIENT_SECRET=your_spotify_client_secret
-   
+
    # Slack API (optional)
    SLACK_BOT_TOKEN=xoxb-your-bot-token
-   
+
    # Home Assistant (optional)
    HOME_ASSISTANT_URL=http://homeassistant.local:8123
    HOME_ASSISTANT_TOKEN=your-long-lived-access-token
    ```
 
-3. Configure WiFi:
+3. Seed database with user and app credentials:
    ```powershell
-   # Windows PowerShell - reads from .env
-   .\scripts\Setup-WiFi.ps1
-   ```
+   # Initialize database and create admin user
+   .\scripts\Seed-Database.ps1 -Init
+   .\scripts\Seed-Database.ps1 -User admin -Password YourPassword -Pin 1234 -DisplayName "Your Name"
 
-4. Configure apps (optional):
-   ```bash
-   # Linux/macOS - reads from .env
-   ./scripts/seed-spotify-app.sh --user-id 1
-   ./scripts/seed-slack-app.sh --user-id 1
-   ./scripts/seed-homeassistant-app.sh --user-id 1
+   # Import all app credentials from .env
+   .\scripts\Seed-Database.ps1 -ImportEnv -UserId 1
    ```
 
 ### Security Notes
@@ -168,7 +164,7 @@ Create this structure on your FAT32-formatted SD card:
 
 ```
 SD Card Root/
-├── db/
+├── database/
 │   └── esp-assistant.db    # SQLite database
 └── assets/
     ├── icons/
@@ -178,23 +174,36 @@ SD Card Root/
         └── user/           # Profile pictures (JPEG)
 ```
 
-### Database Initialization
+### Database Setup
 
+```powershell
+# Initialize database
+.\scripts\Seed-Database.ps1 -Init
+
+# Create admin user with PIN
+.\scripts\Seed-Database.ps1 -User admin -Password YourPassword -Pin 1234 -DisplayName "Your Name"
+
+# Import all credentials from .env
+.\scripts\Seed-Database.ps1 -ImportEnv -UserId 1
+
+# Verify PIN hash is correct
+.\scripts\Test-PinHash.ps1 -Pin 1234
+```
+
+### Copy to SD Card
+
+**Linux/macOS:**
 ```bash
-# Copy database to SD card
-cp data/database/esp-assistant.db /path/to/sdcard/db/
-
-# Copy assets
+cp data/database/esp-assistant.db /path/to/sdcard/database/
 cp -r data/assets/* /path/to/sdcard/assets/
 ```
 
-### Windows PowerShell
-
+**Windows PowerShell:**
 ```powershell
 # Replace E: with your SD card drive letter
-New-Item -ItemType Directory -Path E:\db -Force
+New-Item -ItemType Directory -Path E:\database -Force
 New-Item -ItemType Directory -Path E:\assets -Force
-Copy-Item data\database\esp-assistant.db E:\db\
+Copy-Item data\database\esp-assistant.db E:\database\
 Copy-Item -Recurse data\assets\* E:\assets\
 ```
 
@@ -208,10 +217,9 @@ Copy-Item -Recurse data\assets\* E:\assets\
 | `python3 -m platformio run --target upload` | Build and flash |
 | `python3 -m platformio run --target clean` | Clean build files |
 | `python3 -m platformio device monitor --baud 115200` | Serial monitor |
-| `.\scripts\Setup-WiFi.ps1` | Configure WiFi from .env |
-| `./scripts/seed-spotify-app.sh --user-id 1` | Configure Spotify |
-| `./scripts/seed-slack-app.sh --user-id 1` | Configure Slack |
-| `./scripts/seed-homeassistant-app.sh --user-id 1` | Configure Home Assistant |
+| `.\scripts\Seed-Database.ps1 -Init` | Initialize database |
+| `.\scripts\Seed-Database.ps1 -User admin -Pin 1234` | Create user with PIN |
+| `.\scripts\Seed-Database.ps1 -ImportEnv -UserId 1` | Import all credentials from .env |
 
 ### Bash Aliases (Optional)
 
@@ -231,7 +239,7 @@ alias pio-clean='python3 -m platformio run --target clean'
 ```
 esp-assistant/
 ├── .cursor/rules              # Project constitution
-├── .specify/memory/           # Consolidated constitution
+├── .cursorrules               # Cursor AI rules
 ├── env.example                # Environment template (copy to .env)
 ├── include/                   # Header files (.h)
 │   ├── config/Config.h       # Pin definitions, constants
@@ -244,20 +252,17 @@ esp-assistant/
 │   └── utils/                # Utilities (AssetManager)
 ├── src/                       # Source files (.cpp)
 │   ├── main.cpp              # Entry point
-│   ├── hardware/             # HAL implementations
-│   ├── health/               # Health check implementations
-│   ├── models/               # Model implementations
-│   ├── views/                # View implementations
-│   ├── controllers/          # Controller implementations
-│   ├── services/             # Service implementations
-│   └── utils/                # Utility implementations
+│   └── ...                   # Implementations matching include/
 ├── lib/
 │   └── waveshare-drivers/    # ST77916, CST816, TCA9554PWR drivers
 ├── data/
 │   ├── database/             # SQLite database (excluded from Git)
 │   ├── assets/               # Icons, images
-│   └── schema.sql            # Database schema
-├── scripts/                   # Build and seed scripts
+│   └── schema-embedded.sql   # Database schema (ESP32-optimized)
+├── specs/                     # Feature specifications (Spec Kit)
+│   └── NNN-feature-name/     # Spec, plan, tasks, research docs
+├── scripts/
+│   └── Seed-Database.ps1     # Database initialization and seeding
 ├── platformio.ini            # PlatformIO configuration
 └── README.md                 # This file
 ```
@@ -295,9 +300,19 @@ esp-assistant/
 - Database credentials encrypted
 - `.env` excluded from version control
 
+### ✅ User Authentication
+- Login screen with user profile display
+- 4-digit PIN entry with keypad
+- SHA-256 PIN hashing
+- Auto-generated encryption key (stored in ESP32 NVS)
+- Home menu navigation after successful login
+
+### ✅ Touch Input
+- CST816 capacitive touch controller
+- Tap, long-press, drag gesture detection
+- Circular display boundary checking
+
 ### 🚧 In Progress
-- Touch controller integration
-- Navigation system
 - Home screen with hexagonal grid
 - App integrations (Slack, Spotify, Home Assistant)
 

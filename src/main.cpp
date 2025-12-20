@@ -8,27 +8,39 @@
  * Boot sequence:
  * 1. Initialize Serial for debugging
  * 2. Initialize Display HAL
- * 3. Run Display Health Check (RED -> GREEN -> BLUE -> WHITE -> BLACK)
- * 4. Load Login Screen (user selection)
+ * 3. Run Display Health Check (RED -> GREEN -> BLUE -> WHITE)
+ * 4. Initialize Touch, Auth, Navigation
+ * 5. Load Login Screen
  */
 
 #include <Arduino.h>
+#include "config/Config.h"
 #include "hardware/display/DisplayDriver.h"
+#include "hardware/storage/SDCardDriver.h"
 #include "health/DisplayHealthCheck.h"
+#include "controllers/NavigationController.h"
+#include "controllers/TouchController.h"
+#include "controllers/AuthController.h"
+#include "services/DatabaseService.h"
+#include "views/pages/LoginView.h"
+#include "views/pages/HomeMenuView.h"
+#include "views/pages/PinEntryView.h"
 
 // Application states
 enum class AppState {
     BOOTING,
     HEALTH_CHECK,
-    LOGIN_SCREEN,
-    HOME_SCREEN,
+    INITIALIZING,
+    RUNNING,
     ERROR
 };
 
 static AppState g_currentState = AppState::BOOTING;
+static unsigned long g_lastHeartbeat = 0;
 
 // Forward declarations
-void showLoginScreen();
+void initializeSubsystems();
+void registerRoutes();
 void showErrorScreen(const char* message);
 
 void setup() {
@@ -50,8 +62,11 @@ void setup() {
     if (!display.init()) {
         Serial.println("[BOOT] ERROR: Display initialization failed!");
         g_currentState = AppState::ERROR;
-        showErrorScreen("Display Init Failed");
-        return;
+        // Can't show error on display if it failed
+        while (1) {
+            Serial.println("[ERROR] Display init failed - halted");
+            delay(5000);
+        }
     }
 
     Serial.println("[BOOT] Display initialized successfully");
@@ -61,13 +76,10 @@ void setup() {
     // ========================================
     g_currentState = AppState::HEALTH_CHECK;
 
-    // Print display info
     DisplayHealthCheck::printDisplayInfo();
 
-    // Run the color cycle health check (500ms per color for faster boot)
     Serial.println("\n[BOOT] Running Display Health Check...");
-
-    bool healthCheckPassed = DisplayHealthCheck::runColorCycleTest(500);
+    bool healthCheckPassed = DisplayHealthCheck::runColorCycleTest(300);  // 300ms per color
 
     if (!healthCheckPassed) {
         Serial.println("[BOOT] ERROR: Display health check failed!");
@@ -79,93 +91,180 @@ void setup() {
     Serial.println("[BOOT] Display health check PASSED");
 
     // ========================================
-    // Step 3: Load Login Screen
+    // Step 3: Initialize Subsystems
     // ========================================
-    g_currentState = AppState::LOGIN_SCREEN;
-    showLoginScreen();
+    g_currentState = AppState::INITIALIZING;
+    initializeSubsystems();
+
+    // ========================================
+    // Step 4: Start Application
+    // ========================================
+    g_currentState = AppState::RUNNING;
+
+    // Register routes
+    registerRoutes();
+
+    // Navigate to login screen
+    Serial.println("[BOOT] Navigating to Login screen...");
+    NavigationController::getInstance().navigateTo("/login", true);
 
     Serial.println("\n========================================");
-    Serial.println("Boot Complete - Ready for Input");
+    Serial.println("Boot Complete - Application Running");
     Serial.println("========================================\n");
 }
 
 void loop() {
-    // Handle different application states
-    switch (g_currentState) {
-        case AppState::LOGIN_SCREEN:
-            // TODO: Handle touch input for login
-            // TODO: Poll touch controller for user selection
-            break;
-
-        case AppState::HOME_SCREEN:
-            // TODO: Handle home screen interactions
-            break;
-
-        case AppState::ERROR:
-            // Stay in error state - device needs attention
-            break;
-
-        default:
-            break;
+    if (g_currentState != AppState::RUNNING) {
+        delay(100);
+        return;
     }
 
-    // Simple heartbeat for monitoring
-    static unsigned long lastPrint = 0;
-    if (millis() - lastPrint > 5000) {
-        lastPrint = millis();
-        Serial.printf("[HEARTBEAT] %lu ms | State: %d\n",
-                      millis(), static_cast<int>(g_currentState));
+    // Update touch input
+    #if FEATURE_TOUCH_INIT
+    TouchController& touch = TouchController::getInstance();
+    touch.update();
+
+    // Pass touch events to navigation
+    TouchEvent event = touch.getLastEvent();
+    if (event != TOUCH_NONE) {
+        TouchPoint pt = touch.getCurrentTouch();
+
+        // Only log significant events (not DRAG_MOVE which fires every frame)
+        if (event != DRAG_MOVE) {
+            const char* eventNames[] = {"NONE", "TAP", "LONG_PRESS", "DRAG_START", "DRAG_MOVE", "DRAG_END"};
+            Serial.printf("[TOUCH] %s at (%d, %d)\n", eventNames[event], pt.x, pt.y);
+        }
+
+        NavigationController::getInstance().handleTouch(event);
+
+        // Refresh auth session on any touch
+        AuthController::getInstance().refreshSession();
+    }
+    #endif
+
+    // Update navigation/current page
+    NavigationController::getInstance().update();
+
+    // Render current page
+    NavigationController::getInstance().render();
+
+    // Check session expiry
+    if (AuthController::getInstance().isAuthenticated() &&
+        AuthController::getInstance().isSessionExpired()) {
+        Serial.println("[MAIN] Session expired - logging out");
+        AuthController::getInstance().logout();
+        NavigationController::getInstance().navigateTo("/login", true);
     }
 
-    delay(100);
+    // Heartbeat logging
+    if (millis() - g_lastHeartbeat > 10000) {
+        g_lastHeartbeat = millis();
+        Serial.printf("[HEARTBEAT] %lu ms | Page: %s | Auth: %s\n",
+                      millis(),
+                      NavigationController::getInstance().getCurrentPage() ?
+                          NavigationController::getInstance().getCurrentPage()->getName() : "none",
+                      AuthController::getInstance().isAuthenticated() ? "yes" : "no");
+    }
+
+    delay(16);  // ~60 FPS frame rate limit
 }
 
-/**
- * @brief Display the login screen
- *
- * Shows a placeholder login screen with "SELECT USER" text.
- * This is a simplified version until full LoginView is integrated.
- */
-void showLoginScreen() {
-    Serial.println("\n[UI] Showing Login Screen...");
+void initializeSubsystems() {
+    Serial.println("\n[INIT] Initializing subsystems...");
+    Serial.println("[INIT] ========================================");
 
-    DisplayDriver& display = DisplayDriver::getInstance();
+    // Initialize SD card storage FIRST (required before database)
+    #if FEATURE_STORAGE_INIT
+    Serial.println("[INIT] Step 1: SD Card storage...");
+    if (!SDCardDriver::getInstance().init()) {
+        Serial.println("[INIT] ERROR: SD Card init failed!");
+        Serial.println("[INIT] Check: SD card inserted? FAT32 format?");
+    } else {
+        Serial.println("[INIT] SD Card: OK");
+        // List database directory to verify
+        if (SDCardDriver::getInstance().fileExists("/database/esp-assistant.db")) {
+            Serial.println("[INIT] Database file found: /database/esp-assistant.db");
+        } else {
+            Serial.println("[INIT] WARNING: Database file NOT found!");
+            Serial.println("[INIT] Expected: /database/esp-assistant.db on SD card");
+        }
+    }
+    #else
+    Serial.println("[INIT] SD Card disabled (FEATURE_STORAGE_INIT=0)");
+    #endif
 
-    // Clear to dark blue background
-    display.fillScreen(0x000A);  // Very dark blue
+    // Initialize database
+    #if FEATURE_DATABASE_INIT
+    Serial.println("[INIT] Step 2: Database service...");
+    if (!DatabaseService::getInstance().init()) {
+        Serial.println("[INIT] ERROR: Database init failed!");
+    } else {
+        Serial.println("[INIT] Database: OK");
+    }
+    #else
+    Serial.println("[INIT] Database disabled (FEATURE_DATABASE_INIT=0)");
+    #endif
 
-    // Draw a simple placeholder UI
-    // Center area for user icons (lighter blue)
-    int centerBoxSize = 200;
-    int centerX = (SCREEN_WIDTH - centerBoxSize) / 2;
-    int centerY = (SCREEN_HEIGHT - centerBoxSize) / 2;
-    display.fillRect(centerX, centerY, centerBoxSize, centerBoxSize, 0x0015);  // Dark blue
+    // Initialize touch controller (I2C already initialized by display driver)
+    #if FEATURE_TOUCH_INIT
+    Serial.println("[INIT] Step 3: Touch controller...");
+    Serial.println("[INIT] Touch I2C addr: 0x15, INT pin: 4");
+    if (!TouchController::getInstance().init()) {
+        Serial.println("[INIT] ERROR: Touch init failed!");
+    } else {
+        Serial.println("[INIT] Touch: OK");
+    }
+    #else
+    Serial.println("[INIT] Touch disabled (FEATURE_TOUCH_INIT=0)");
+    #endif
 
-    // Draw border around center area
-    display.fillRect(centerX, centerY, centerBoxSize, 2, COLOR_BLUE);  // Top
-    display.fillRect(centerX, centerY + centerBoxSize - 2, centerBoxSize, 2, COLOR_BLUE);  // Bottom
-    display.fillRect(centerX, centerY, 2, centerBoxSize, COLOR_BLUE);  // Left
-    display.fillRect(centerX + centerBoxSize - 2, centerY, 2, centerBoxSize, COLOR_BLUE);  // Right
-
-    // Draw a simple user icon placeholder (circle)
-    int iconRadius = 40;
-    int iconCenterX = SCREEN_CENTER_X;
-    int iconCenterY = SCREEN_CENTER_Y - 20;
-
-    // Draw circular placeholder for user icon (using filled rect approximation)
-    for (int y = -iconRadius; y <= iconRadius; y++) {
-        int halfWidth = (int)sqrt(iconRadius * iconRadius - y * y);
-        display.fillRect(iconCenterX - halfWidth, iconCenterY + y, halfWidth * 2, 1, COLOR_CYAN);
+    // Initialize auth controller
+    Serial.println("[INIT] Step 4: Auth controller...");
+    if (!AuthController::getInstance().init()) {
+        Serial.println("[INIT] WARNING: Auth init failed");
+    } else {
+        Serial.println("[INIT] Auth: OK");
     }
 
-    Serial.println("[UI] Login Screen Ready - Waiting for user selection");
-    Serial.println("[UI] (Touch integration pending)");
+    Serial.println("[INIT] ========================================");
+    Serial.println("[INIT] Subsystems initialization complete");
 }
 
-/**
- * @brief Display an error screen
- * @param message Error message to display
- */
+void registerRoutes() {
+    Serial.println("\n[ROUTES] Registering routes...");
+
+    NavigationController& nav = NavigationController::getInstance();
+
+    // Login screen (no auth required)
+    Route loginRoute = {
+        "/login",
+        "Login",
+        createLoginView,
+        nullptr,
+        false,
+        nullptr
+    };
+    nav.registerRoute(loginRoute);
+
+    // Home menu (auth required)
+    Route homeRoute = {
+        "/",
+        "Home",
+        createHomeMenuView,
+        nullptr,
+        true,
+        nullptr
+    };
+    nav.registerRoute(homeRoute);
+
+    // TODO: Register app routes when implemented
+    // Route spotifyRoute = {"/app/spotify", "Spotify", createSpotifyView, nullptr, true, nullptr};
+    // Route slackRoute = {"/app/slack", "Slack", createSlackView, nullptr, true, nullptr};
+    // Route settingsRoute = {"/settings", "Settings", createSettingsView, nullptr, true, nullptr};
+
+    Serial.println("[ROUTES] Routes registered");
+}
+
 void showErrorScreen(const char* message) {
     Serial.printf("\n[ERROR] %s\n", message);
 
@@ -173,12 +272,14 @@ void showErrorScreen(const char* message) {
 
     if (display.isInitialized()) {
         // Fill screen with dark red
-        display.fillScreen(0x4000);  // Dark red
+        display.fillScreen(0x4000);
 
-        // TODO: Draw error icon and text when text rendering is available
+        // Draw error message
+        display.drawCenteredText(SCREEN_CENTER_Y - 20, "ERROR", COLOR_RED, 3);
+        display.drawCenteredText(SCREEN_CENTER_Y + 30, message, COLOR_WHITE, 1);
     }
 
-    // Halt with error indication
+    // Halt
     while (1) {
         Serial.printf("[ERROR] Device halted: %s\n", message);
         delay(5000);
