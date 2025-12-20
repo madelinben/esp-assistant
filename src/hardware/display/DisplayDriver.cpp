@@ -138,14 +138,14 @@ void DisplayDriver::drawPixel(int x, int y, uint16_t color)
 {
     if (!m_initialized) return;
     if (x < 0 || x >= SCREEN_WIDTH || y < 0 || y >= SCREEN_HEIGHT) return;
-    
+
     LCD_Fill(x, y, x + 1, y + 1, color);
 }
 
 void DisplayDriver::fillCircle(int cx, int cy, int radius, uint16_t color)
 {
     if (!m_initialized) return;
-    
+
     for (int y = -radius; y <= radius; y++) {
         for (int x = -radius; x <= radius; x++) {
             if (x * x + y * y <= radius * radius) {
@@ -162,11 +162,11 @@ void DisplayDriver::fillCircle(int cx, int cy, int radius, uint16_t color)
 void DisplayDriver::drawCircle(int cx, int cy, int radius, uint16_t color)
 {
     if (!m_initialized) return;
-    
+
     int x = radius;
     int y = 0;
     int err = 0;
-    
+
     while (x >= y) {
         drawPixel(cx + x, cy + y, color);
         drawPixel(cx + y, cy + x, color);
@@ -176,7 +176,7 @@ void DisplayDriver::drawCircle(int cx, int cy, int radius, uint16_t color)
         drawPixel(cx - y, cy - x, color);
         drawPixel(cx + y, cy - x, color);
         drawPixel(cx + x, cy - y, color);
-        
+
         if (err <= 0) {
             y += 1;
             err += 2 * y + 1;
@@ -254,12 +254,12 @@ static const uint8_t font5x7[][5] = {
 void DisplayDriver::drawText(int x, int y, const char* text, uint16_t color, uint8_t size)
 {
     if (!m_initialized || !text) return;
-    
+
     int cursorX = x;
-    
+
     while (*text) {
         char c = *text++;
-        
+
         // Map character to font index
         int idx = -1;
         if (c >= ' ' && c <= 'Z') {
@@ -267,7 +267,7 @@ void DisplayDriver::drawText(int x, int y, const char* text, uint16_t color, uin
         } else if (c >= 'a' && c <= 'z') {
             idx = c - 'a' + ('A' - ' '); // Map lowercase to uppercase
         }
-        
+
         if (idx >= 0 && idx < 59) {
             // Draw character
             for (int col = 0; col < 5; col++) {
@@ -283,7 +283,7 @@ void DisplayDriver::drawText(int x, int y, const char* text, uint16_t color, uin
                 }
             }
         }
-        
+
         cursorX += 6 * size; // 5 pixels + 1 space
     }
 }
@@ -291,7 +291,7 @@ void DisplayDriver::drawText(int x, int y, const char* text, uint16_t color, uin
 void DisplayDriver::drawCenteredText(int y, const char* text, uint16_t color, uint8_t size)
 {
     if (!text) return;
-    
+
     int textWidth = strlen(text) * 6 * size;
     int x = (SCREEN_WIDTH - textWidth) / 2;
     drawText(x, y, text, color, size);

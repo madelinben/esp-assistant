@@ -1,7 +1,7 @@
 /**
  * @file NavigationController.h
  * @brief Navigation controller with routing and guards - MVC Controller Layer
- * 
+ *
  * Manages page navigation using stack-based routing with support
  * for route guards (authentication) and state preservation.
  * Part of MVC architecture - Controller layer.
@@ -34,7 +34,7 @@ struct Route {
 /**
  * @class NavigationController
  * @brief Singleton controller for page navigation
- * 
+ *
  * Features:
  * - Stack-based routing (push/pop)
  * - Route guards for authentication
@@ -181,6 +181,7 @@ private:
  */
 class PageView {
 public:
+    PageView() : m_isActive(false), m_isDirty(true) {}
     virtual ~PageView() {}
 
     /**
@@ -214,8 +215,24 @@ public:
      */
     virtual const char* getName() const = 0;
 
+    /**
+     * @brief Check if page needs to be redrawn
+     */
+    bool isDirty() const { return m_isDirty; }
+
+    /**
+     * @brief Mark page as needing redraw
+     */
+    void setDirty(bool dirty = true) { m_isDirty = dirty; }
+
+    /**
+     * @brief Mark page clean (after render)
+     */
+    void clearDirty() { m_isDirty = false; }
+
 protected:
     bool m_isActive;
+    bool m_isDirty;
 };
 
 /**
@@ -251,5 +268,3 @@ public:
 };
 
 #endif // NAVIGATION_CONTROLLER_H
-
-

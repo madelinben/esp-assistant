@@ -16,6 +16,7 @@
 #include <Arduino.h>
 #include "config/Config.h"
 #include "hardware/display/DisplayDriver.h"
+#include "hardware/storage/SDCardDriver.h"
 #include "health/DisplayHealthCheck.h"
 #include "controllers/NavigationController.h"
 #include "controllers/TouchController.h"
@@ -62,9 +63,9 @@ void setup() {
         Serial.println("[BOOT] ERROR: Display initialization failed!");
         g_currentState = AppState::ERROR;
         // Can't show error on display if it failed
-        while (1) { 
+        while (1) {
             Serial.println("[ERROR] Display init failed - halted");
-            delay(5000); 
+            delay(5000);
         }
     }
 
@@ -122,12 +123,20 @@ void loop() {
     #if FEATURE_TOUCH_INIT
     TouchController& touch = TouchController::getInstance();
     touch.update();
-    
+
     // Pass touch events to navigation
     TouchEvent event = touch.getLastEvent();
     if (event != TOUCH_NONE) {
+        TouchPoint pt = touch.getCurrentTouch();
+
+        // Only log significant events (not DRAG_MOVE which fires every frame)
+        if (event != DRAG_MOVE) {
+            const char* eventNames[] = {"NONE", "TAP", "LONG_PRESS", "DRAG_START", "DRAG_MOVE", "DRAG_END"};
+            Serial.printf("[TOUCH] %s at (%d, %d)\n", eventNames[event], pt.x, pt.y);
+        }
+
         NavigationController::getInstance().handleTouch(event);
-        
+
         // Refresh auth session on any touch
         AuthController::getInstance().refreshSession();
     }
@@ -140,7 +149,7 @@ void loop() {
     NavigationController::getInstance().render();
 
     // Check session expiry
-    if (AuthController::getInstance().isAuthenticated() && 
+    if (AuthController::getInstance().isAuthenticated() &&
         AuthController::getInstance().isSessionExpired()) {
         Serial.println("[MAIN] Session expired - logging out");
         AuthController::getInstance().logout();
@@ -162,43 +171,68 @@ void loop() {
 
 void initializeSubsystems() {
     Serial.println("\n[INIT] Initializing subsystems...");
+    Serial.println("[INIT] ========================================");
 
-    // Initialize touch controller
-    #if FEATURE_TOUCH_INIT
-    Serial.println("[INIT] Touch controller...");
-    if (!TouchController::getInstance().init()) {
-        Serial.println("[INIT] WARNING: Touch init failed");
+    // Initialize SD card storage FIRST (required before database)
+    #if FEATURE_STORAGE_INIT
+    Serial.println("[INIT] Step 1: SD Card storage...");
+    if (!SDCardDriver::getInstance().init()) {
+        Serial.println("[INIT] ERROR: SD Card init failed!");
+        Serial.println("[INIT] Check: SD card inserted? FAT32 format?");
+    } else {
+        Serial.println("[INIT] SD Card: OK");
+        // List database directory to verify
+        if (SDCardDriver::getInstance().fileExists("/database/esp-assistant.db")) {
+            Serial.println("[INIT] Database file found: /database/esp-assistant.db");
+        } else {
+            Serial.println("[INIT] WARNING: Database file NOT found!");
+            Serial.println("[INIT] Expected: /database/esp-assistant.db on SD card");
+        }
     }
     #else
-    Serial.println("[INIT] Touch disabled (FEATURE_TOUCH_INIT=0)");
+    Serial.println("[INIT] SD Card disabled (FEATURE_STORAGE_INIT=0)");
     #endif
 
     // Initialize database
     #if FEATURE_DATABASE_INIT
-    Serial.println("[INIT] Database service...");
+    Serial.println("[INIT] Step 2: Database service...");
     if (!DatabaseService::getInstance().init()) {
-        Serial.println("[INIT] WARNING: Database init failed");
+        Serial.println("[INIT] ERROR: Database init failed!");
+    } else {
+        Serial.println("[INIT] Database: OK");
     }
     #else
     Serial.println("[INIT] Database disabled (FEATURE_DATABASE_INIT=0)");
     #endif
 
+    // Initialize touch controller (I2C already initialized by display driver)
+    #if FEATURE_TOUCH_INIT
+    Serial.println("[INIT] Step 3: Touch controller...");
+    Serial.println("[INIT] Touch I2C addr: 0x15, INT pin: 4");
+    if (!TouchController::getInstance().init()) {
+        Serial.println("[INIT] ERROR: Touch init failed!");
+    } else {
+        Serial.println("[INIT] Touch: OK");
+    }
+    #else
+    Serial.println("[INIT] Touch disabled (FEATURE_TOUCH_INIT=0)");
+    #endif
+
     // Initialize auth controller
-    Serial.println("[INIT] Auth controller...");
+    Serial.println("[INIT] Step 4: Auth controller...");
     if (!AuthController::getInstance().init()) {
         Serial.println("[INIT] WARNING: Auth init failed");
+    } else {
+        Serial.println("[INIT] Auth: OK");
     }
 
-    // Initialize navigation controller
-    Serial.println("[INIT] Navigation controller...");
-    // Note: Full init happens in registerRoutes
-
-    Serial.println("[INIT] Subsystems initialized");
+    Serial.println("[INIT] ========================================");
+    Serial.println("[INIT] Subsystems initialization complete");
 }
 
 void registerRoutes() {
     Serial.println("\n[ROUTES] Registering routes...");
-    
+
     NavigationController& nav = NavigationController::getInstance();
 
     // Login screen (no auth required)
@@ -239,7 +273,7 @@ void showErrorScreen(const char* message) {
     if (display.isInitialized()) {
         // Fill screen with dark red
         display.fillScreen(0x4000);
-        
+
         // Draw error message
         display.drawCenteredText(SCREEN_CENTER_Y - 20, "ERROR", COLOR_RED, 3);
         display.drawCenteredText(SCREEN_CENTER_Y + 30, message, COLOR_WHITE, 1);

@@ -32,19 +32,19 @@ void AppView::update() {
 
 void AppView::render() {
     DisplayDriver& display = DisplayDriver::getInstance();
-    
+
     // Clear to app-themed background
     display.fillScreen(COLOR_PRIMARY);
-    
+
     // Draw border
     display.drawCircle(SCREEN_CENTER_X, SCREEN_CENTER_Y, SCREEN_RADIUS - 2, COLOR_CYAN);
-    
+
     // Draw app name
     display.drawCenteredText(SCREEN_CENTER_Y - 40, m_appName, COLOR_TEXT, 2);
-    
+
     // Draw coming soon message
     display.drawCenteredText(SCREEN_CENTER_Y + 20, "COMING SOON", COLOR_TEXT_DIM, 1);
-    
+
     // Draw back instruction
     display.drawCenteredText(SCREEN_HEIGHT - 40, "TAP TO GO BACK", COLOR_TEXT_DIM, 1);
 }
@@ -54,7 +54,7 @@ void AppView::handleTouch(TouchEvent event) {
         DEBUG_PRINTF("[AppView] Navigating back from %s\n", m_appName);
         NavigationController::getInstance().goBack();
     }
-    
+
     if (event == SWIPE_RIGHT) {
         NavigationController::getInstance().goBack();
     }
@@ -76,4 +76,3 @@ PageView* createSlackView() {
 PageView* createHomeAssistantView() {
     return new AppView("Home Assistant");
 }
-

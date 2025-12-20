@@ -1,7 +1,7 @@
 # Cursor AI Rules for ESP32-S3 Touch LCD Assistant Project
 
 ## Project Context
-This is an embedded systems project for the ESP32-S3-Touch-LCD-1.85C device. 
+This is an embedded systems project for the ESP32-S3-Touch-LCD-1.85C device.
 All development must strictly follow the project constitution located at `.cursor/rules`.
 
 ## Core Principles
@@ -16,7 +16,7 @@ All development must strictly follow the project constitution located at `.curso
 - **Language**: C++ (C++11 or later)
 - **Framework**: Arduino/ESP-IDF for ESP32
 - **Architecture**: MVC pattern for embedded systems
-- **Naming**: 
+- **Naming**:
   - Directories: kebab-case (e.g., home-assistant/)
   - Classes: PascalCase (e.g., DisplayDriver)
   - Functions/Variables: camelCase
@@ -42,7 +42,28 @@ src/                     # All implementations (.cpp)
   ├── controllers/       # Controller implementations
   ├── services/          # Service implementations
   └── utils/             # Utility implementations
+
+specs/                   # Feature specifications (Spec Kit)
+  └── NNN-feature-name/  # Each feature has its own folder
+      ├── spec.md        # Feature specification
+      ├── plan.md        # Implementation plan
+      ├── tasks.md       # Task breakdown
+      ├── research.md    # Technical research
+      ├── data-model.md  # Data structures
+      ├── quickstart.md  # Setup guide
+      ├── checklists/    # Validation checklists
+      └── contracts/     # Interface definitions
 ```
+
+## Spec Kit Workflow
+When implementing new features:
+1. Create a spec folder: `specs/NNN-feature-name/`
+2. Write `spec.md` with user stories and acceptance criteria
+3. Research technical approach in `research.md`
+4. Define interfaces in `contracts/interfaces.md`
+5. Break down into tasks in `tasks.md`
+6. Implement following the plan
+7. Keep specs as documentation after completion
 
 ## When Implementing Features
 1. Check `.cursor/rules` for architectural patterns
@@ -149,6 +170,5 @@ Implement a feature following the project constitution.
 
 ---
 
-**Remember**: This project constitution is the source of truth. 
+**Remember**: This project constitution is the source of truth.
 All implementations must align with the specifications in `.cursor/rules`.
-

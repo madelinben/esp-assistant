@@ -24,15 +24,15 @@ bool AuthController::init() {
     if (m_initialized) {
         return true;
     }
-    
+
     DEBUG_PRINTLN("[AuthController] Initializing...");
-    
+
     // Ensure AuthService is initialized
     if (!AuthService::getInstance().init()) {
         DEBUG_PRINTLN("[AuthController] Failed to initialize AuthService");
         return false;
     }
-    
+
     m_initialized = true;
     DEBUG_PRINTLN("[AuthController] Initialized successfully");
     return true;
@@ -44,20 +44,20 @@ bool AuthController::init() {
 
 bool AuthController::validatePin(int userId, const char* pin) {
     DEBUG_PRINTF("[AuthController] Validating PIN for user %d\n", userId);
-    
+
     // Check lockout
     if (isLocked(userId)) {
         int remaining = getRemainingLockSeconds(userId);
         DEBUG_PRINTF("[AuthController] User locked out for %d seconds\n", remaining);
         return false;
     }
-    
+
     // Validate via service
     bool valid = AuthService::getInstance().validatePin(userId, pin);
-    
+
     if (valid) {
         DEBUG_PRINTLN("[AuthController] PIN valid, logging in...");
-        
+
         // Login user
         if (AuthService::getInstance().login(userId)) {
             startSession(userId);
@@ -87,10 +87,10 @@ int AuthController::getAuthenticatedUserId() const {
 
 void AuthController::logout() {
     DEBUG_PRINTLN("[AuthController] Logging out...");
-    
+
     endSession();
     AuthService::getInstance().logout();
-    
+
     DEBUG_PRINTLN("[AuthController] Logout complete");
 }
 
@@ -108,9 +108,9 @@ int AuthController::getRemainingLockSeconds(int userId) const {
 
 void AuthController::recordFailedAttempt(int userId) {
     bool locked = m_session.recordFailedAttempt();
-    
+
     if (locked) {
-        DEBUG_PRINTF("[AuthController] User %d locked out after %d attempts\n", 
+        DEBUG_PRINTF("[AuthController] User %d locked out after %d attempts\n",
                      userId, m_session.getFailedAttempts());
     }
 }
@@ -155,4 +155,3 @@ void AuthController::checkSessionTimeout() {
         logout();
     }
 }
-

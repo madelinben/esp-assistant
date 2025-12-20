@@ -67,14 +67,14 @@ bool AuthService::login(int userId) {
     m_currentUser = user;
     m_currentUser->setActive(true);
     m_isAuthenticated = true;
-    
+
     // Start session
     m_session.start(userId);
     m_session.clearFailedAttempts();
 
-    DEBUG_PRINTF("[AuthService] Login successful: %s (ID: %d)\n", 
+    DEBUG_PRINTF("[AuthService] Login successful: %s (ID: %d)\n",
                  m_currentUser->getUsername().c_str(), userId);
-    
+
     return true;
 }
 
@@ -120,29 +120,29 @@ int AuthService::getCurrentUserId() const {
 
 bool AuthService::validatePin(int userId, const char* pin) {
     DEBUG_PRINTF("[AuthService] Validating PIN for user %d\n", userId);
-    
+
     // Check if locked out
     if (isLocked(userId)) {
         DEBUG_PRINTLN("[AuthService] User is locked out");
         return false;
     }
-    
+
     // Get stored PIN hash and salt from database
     String storedHash = DatabaseService::getInstance().getUserPinHash(userId);
     String storedSalt = DatabaseService::getInstance().getUserPinSalt(userId);
-    
+
     if (storedHash.isEmpty() || storedSalt.isEmpty()) {
         DEBUG_PRINTLN("[AuthService] No PIN configured for user");
         return false;
     }
-    
+
     // Compare hashes
     if (compareHash(pin, storedHash.c_str(), storedSalt.c_str())) {
         DEBUG_PRINTLN("[AuthService] PIN validation successful");
         clearFailedAttempts(userId);
         return true;
     }
-    
+
     // Record failed attempt
     recordFailedAttempt(userId);
     DEBUG_PRINTLN("[AuthService] PIN validation failed");
@@ -151,33 +151,33 @@ bool AuthService::validatePin(int userId, const char* pin) {
 
 bool AuthService::setPin(int userId, const char* pin) {
     DEBUG_PRINTF("[AuthService] Setting PIN for user %d\n", userId);
-    
+
     // Validate PIN format (4 digits)
     if (strlen(pin) != PIN_LENGTH) {
         DEBUG_PRINTLN("[AuthService] Invalid PIN length");
         return false;
     }
-    
+
     for (int i = 0; i < PIN_LENGTH; i++) {
         if (!isdigit(pin[i])) {
             DEBUG_PRINTLN("[AuthService] PIN must be digits only");
             return false;
         }
     }
-    
+
     // Generate salt and hash
     String salt = generateSalt();
     String hash = hashPin(pin, salt.c_str());
-    
+
     // Store in database
     bool success = DatabaseService::getInstance().setUserPin(userId, hash, salt);
-    
+
     if (success) {
         DEBUG_PRINTLN("[AuthService] PIN set successfully");
     } else {
         DEBUG_PRINTLN("[AuthService] Failed to set PIN");
     }
-    
+
     return success;
 }
 
@@ -230,12 +230,17 @@ String AuthService::hashPin(const char* pin, const char* salt) {
 }
 
 String AuthService::generateSalt() {
-    return CryptoUtils::generateSalt(16);
+    return CryptoUtils::generateSaltString(16);
 }
 
 bool AuthService::compareHash(const char* input, const char* storedHash, const char* salt) {
     String inputHash = hashPin(input, salt);
+
+    DEBUG_PRINTF("[AuthService] Input PIN: '%s'\n", input);
+    DEBUG_PRINTF("[AuthService] Salt: '%s'\n", salt);
+    DEBUG_PRINTF("[AuthService] Computed hash: '%s'\n", inputHash.c_str());
+    DEBUG_PRINTF("[AuthService] Stored hash:   '%s'\n", storedHash);
+    DEBUG_PRINTF("[AuthService] Match: %s\n", inputHash.equals(storedHash) ? "YES" : "NO");
+
     return inputHash.equals(storedHash);
 }
-
-

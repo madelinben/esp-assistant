@@ -140,7 +140,7 @@ bool CryptoUtils::decrypt(const String& ciphertext, const uint8_t* key, String& 
     return true;
 }
 
-bool CryptoUtils::deriveKey(const String& password, const String& salt, 
+bool CryptoUtils::deriveKey(const String& password, const String& salt,
                            int iterations, int keyLength, uint8_t* derivedKey) {
     if (password.length() == 0 || salt.length() == 0 || !derivedKey) {
         return false;
@@ -162,12 +162,13 @@ bool CryptoUtils::deriveKey(const String& password, const String& salt,
         return false;
     }
 
-    ret = mbedtls_pkcs5_pbkdf2_hmac(&md_ctx,
-                                     (const unsigned char*)password.c_str(), password.length(),
-                                     (const unsigned char*)salt.c_str(), salt.length(),
-                                     iterations,
-                                     keyLength,
-                                     derivedKey);
+    // Use the extended version that doesn't require md_ctx setup
+    ret = mbedtls_pkcs5_pbkdf2_hmac_ext(MBEDTLS_MD_SHA256,
+                                        (const unsigned char*)password.c_str(), password.length(),
+                                        (const unsigned char*)salt.c_str(), salt.length(),
+                                        iterations,
+                                        keyLength,
+                                        derivedKey);
 
     mbedtls_md_free(&md_ctx);
 
@@ -385,4 +386,22 @@ int CryptoUtils::removePadding(const uint8_t* data, int dataLength) {
     return dataLength - padding;
 }
 
+String CryptoUtils::generateSaltString(int length) {
+    uint8_t* saltBytes = new uint8_t[length];
+    generateSalt(saltBytes, length);
+    String result = bytesToHex(saltBytes, length);
+    delete[] saltBytes;
+    return result;
+}
 
+String CryptoUtils::hashWithSalt(const char* data, const char* salt) {
+    // Concatenate data + salt and hash
+    String combined = String(data) + String(salt);
+    uint8_t hash[32];  // SHA-256 output
+
+    if (!sha256(combined, hash)) {
+        return "";
+    }
+
+    return bytesToHex(hash, 32);
+}
