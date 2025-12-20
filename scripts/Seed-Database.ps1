@@ -18,11 +18,11 @@ param(
     [string]$SchemaPath = "data\schema.sql"
 )
 
-# Colors
-function Write-Success { param($msg) Write-Host "✔ $msg" -ForegroundColor Green }
-function Write-Error { param($msg) Write-Host "✖ $msg" -ForegroundColor Red }
-function Write-Warning { param($msg) Write-Host "⚠ $msg" -ForegroundColor Yellow }
-function Write-Info { param($msg) Write-Host "ℹ $msg" -ForegroundColor Cyan }
+# Colors - Use Show- prefix to avoid conflicts with built-in cmdlets
+function Show-Success { param($msg) Write-Host "[OK] $msg" -ForegroundColor Green }
+function Show-Error { param($msg) Write-Host "[ERROR] $msg" -ForegroundColor Red }
+function Show-Warning { param($msg) Write-Host "[WARN] $msg" -ForegroundColor Yellow }
+function Show-Info { param($msg) Write-Host "[INFO] $msg" -ForegroundColor Cyan }
 
 function Show-Help {
     Write-Host "`n" -NoNewline
@@ -39,7 +39,7 @@ function Show-Help {
     Write-Host "  .\Seed-Database.ps1 -User admin -Password pass123 -DisplayName 'Admin User'"
     Write-Host "  .\Seed-Database.ps1 -User admin -Password pass123 -Pin 1234"
     Write-Host "`n"
-    
+
     Write-Host "Set User PIN:" -ForegroundColor Green
     Write-Host "  .\Seed-Database.ps1 -UserId 1 -Pin 1234"
     Write-Host "`n"
@@ -93,7 +93,7 @@ function Get-IV {
 }
 
 function Initialize-Database {
-    Write-Info "Initializing database: $DbPath"
+    Show-Info "Initializing database: $DbPath"
 
     # Create directory
     $dir = Split-Path $DbPath
@@ -103,7 +103,7 @@ function Initialize-Database {
 
     # Check if schema exists
     if (!(Test-Path $SchemaPath)) {
-        Write-Error "Schema file not found: $SchemaPath"
+        Show-Error "Schema file not found: $SchemaPath"
         return $false
     }
 
@@ -128,26 +128,26 @@ except Exception as e:
     $result = $pythonScript | python -
 
     if ($LASTEXITCODE -eq 0) {
-        Write-Success "Database initialized successfully!"
+        Show-Success "Database initialized successfully!"
         return $true
     } else {
-        Write-Error "Failed to initialize database"
+        Show-Error "Failed to initialize database"
         return $false
     }
 }
 
 function Set-UserPin {
     if ($UserId -le 0 -or $Pin -eq "") {
-        Write-Error "UserId and Pin are required!"
-        return $false
-    }
-    
-    if ($Pin.Length -ne 4 -or $Pin -notmatch '^\d{4}$') {
-        Write-Error "PIN must be exactly 4 digits!"
+        Show-Error "UserId and Pin are required!"
         return $false
     }
 
-    Write-Info "Setting PIN for user ID: $UserId"
+    if ($Pin.Length -ne 4 -or $Pin -notmatch '^\d{4}$') {
+        Show-Error "PIN must be exactly 4 digits!"
+        return $false
+    }
+
+    Show-Info "Setting PIN for user ID: $UserId"
 
     $pinSalt = Get-Salt
     $pinHash = Get-Hash $Pin $pinSalt
@@ -180,38 +180,38 @@ except Exception as e:
     $result = $pythonScript | python -
 
     if ($LASTEXITCODE -eq 0) {
-        Write-Success "PIN set successfully for user $UserId"
+        Show-Success "PIN set successfully for user $UserId"
         return $true
     } else {
-        Write-Error "Failed to set PIN"
+        Show-Error "Failed to set PIN"
         return $false
     }
 }
 
 function New-User {
     if ($User -eq "" -or $Password -eq "") {
-        Write-Error "Username and password are required!"
+        Show-Error "Username and password are required!"
         return $false
     }
 
-    Write-Info "Creating user: $User"
+    Show-Info "Creating user: $User"
 
     $salt = Get-Salt
     $passwordHash = Get-Hash $Password $salt
     $pinSalt = ""
     $pinHash = ""
-    
+
     # Handle optional PIN
     if ($Pin -ne "") {
         if ($Pin.Length -ne 4 -or $Pin -notmatch '^\d{4}$') {
-            Write-Error "PIN must be exactly 4 digits!"
+            Show-Error "PIN must be exactly 4 digits!"
             return $false
         }
         $pinSalt = Get-Salt
         $pinHash = Get-Hash $Pin $pinSalt
-        Write-Info "PIN will be set for this user"
+        Show-Info "PIN will be set for this user"
     }
-    
+
     $display = if ($DisplayName -eq "") { $User } else { $DisplayName }
     $timestamp = Get-Timestamp
 
@@ -253,23 +253,23 @@ except Exception as e:
 
     if ($LASTEXITCODE -eq 0) {
         $userId = $result.Split(':')[1]
-        Write-Success "User created successfully!"
-        Write-Info "User ID: $userId"
-        Write-Info "Username: $User"
+        Show-Success "User created successfully!"
+        Show-Info "User ID: $userId"
+        Show-Info "Username: $User"
         return $true
     } else {
-        Write-Error "Failed to create user"
+        Show-Error "Failed to create user"
         return $false
     }
 }
 
 function Add-AppCredential {
     if ($UserId -le 0 -or $App -eq "" -or $Key -eq "" -or $Value -eq "") {
-        Write-Error "UserId, App, Key, and Value are required!"
+        Show-Error "UserId, App, Key, and Value are required!"
         return $false
     }
 
-    Write-Info "Adding $Key for $App"
+    Show-Info "Adding $Key for $App"
 
     $encrypted = Get-Base64 $Value
     $iv = Get-IV
@@ -316,10 +316,10 @@ except Exception as e:
     $result = $pythonScript | python -
 
     if ($LASTEXITCODE -eq 0) {
-        Write-Success "Credential added successfully!"
+        Show-Success "Credential added successfully!"
         return $true
     } else {
-        Write-Error "Failed to add credential"
+        Show-Error "Failed to add credential"
         return $false
     }
 }
@@ -349,7 +349,7 @@ except Exception as e:
     $result = $pythonScript | python -
 
     if ($result -eq "NONE") {
-        Write-Warning "No users found. Create one with: -User <username> -Password <password>"
+        Show-Warning "No users found. Create one with: -User <username> -Password <password>"
         return
     }
 
@@ -402,5 +402,5 @@ if ($ListUsers) {
     exit 0
 }
 
-Write-Error "Invalid arguments. Use -Help for usage information."
+Show-Error "Invalid arguments. Use -Help for usage information."
 exit 1
