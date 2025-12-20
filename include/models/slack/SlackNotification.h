@@ -1,7 +1,7 @@
 /**
  * @file SlackNotification.h
  * @brief Slack notification data model - MVC Model Layer
- * 
+ *
  * Data structure for Slack notifications.
  * Part of MVC architecture - Model layer.
  */
@@ -11,8 +11,16 @@
 
 #include <Arduino.h>
 
-// Forward declaration
-enum class SlackNotificationType;
+/**
+ * @enum SlackNotificationType
+ * @brief Types of Slack notifications
+ */
+enum class SlackNotificationType {
+    MESSAGE,
+    MENTION,
+    CALL,
+    CHANNEL
+};
 
 /**
  * @struct SlackNotification
@@ -45,5 +53,3 @@ struct SlackNotification {
 };
 
 #endif // SLACK_NOTIFICATION_H
-
-

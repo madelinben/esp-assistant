@@ -1,7 +1,7 @@
 /**
  * @file CircularSlider.h
  * @brief Circular slider UI component - MVC View Layer
- * 
+ *
  * Reusable circular slider for volume, brightness, duration controls.
  * Part of MVC architecture - View layer (component).
  */
@@ -29,7 +29,7 @@ enum class SliderMode {
 /**
  * @class CircularSlider
  * @brief Circular slider component
- * 
+ *
  * Features:
  * - Touch-based circular dragging
  * - Visual arc representation of value
@@ -130,6 +130,14 @@ public:
      * @return true if within bounds
      */
     bool contains(int16_t x, int16_t y) const;
+
+    /**
+     * @brief Handle drag interaction
+     * @param x Touch X coordinate
+     * @param y Touch Y coordinate
+     * @return true if value was changed
+     */
+    bool handleDrag(int16_t x, int16_t y);
 
 private:
     void calculateAngleFromTouch(int16_t touchX, int16_t touchY);

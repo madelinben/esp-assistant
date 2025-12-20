@@ -11,8 +11,7 @@ SDCardDriver& SDCardDriver::getInstance() {
 }
 
 SDCardDriver::SDCardDriver()
-    : m_mounted(false)
-    , m_spi(HSPI) {  // Use HSPI for SD card
+    : m_mounted(false) {
 }
 
 SDCardDriver::~SDCardDriver() {
@@ -25,25 +24,24 @@ bool SDCardDriver::init() {
         return true;
     }
 
-    DEBUG_PRINTLN("[SDCardDriver] Initializing SD card...");
+    DEBUG_PRINTLN("[SDCardDriver] Initializing SD card (SD_MMC 1-bit mode)...");
 
-    // Initialize SPI for SD card
-    m_spi.begin(SD_SCK, SD_MISO, SD_MOSI, SD_CS);
-
-    // Try to mount SD card
-    if (!SD.begin(SD_CS, m_spi, 25000000)) {  // 25MHz SPI frequency
+    // Try to mount SD card using SD_MMC in 1-bit mode
+    // Hardware: CLK=14, CMD=17, D0=16
+    if (!SD_MMC.begin("/sdcard", true)) {  // true = 1-bit mode
         DEBUG_PRINTLN("[SDCardDriver] ERROR: Failed to mount SD card");
         DEBUG_PRINTLN("[SDCardDriver] Check:");
         DEBUG_PRINTLN("[SDCardDriver]   1. SD card is inserted");
         DEBUG_PRINTLN("[SDCardDriver]   2. SD card is formatted as FAT32");
-        DEBUG_PRINTLN("[SDCardDriver]   3. Connections are correct");
+        DEBUG_PRINTLN("[SDCardDriver]   3. Connections: CLK=14, CMD=17, D0=16");
         return false;
     }
 
     // Get card type
-    uint8_t cardType = SD.cardType();
+    uint8_t cardType = SD_MMC.cardType();
     if (cardType == CARD_NONE) {
         DEBUG_PRINTLN("[SDCardDriver] ERROR: No SD card detected");
+        SD_MMC.end();
         return false;
     }
 
@@ -64,12 +62,12 @@ bool SDCardDriver::init() {
     }
 
     // Print card size
-    uint64_t cardSize = SD.cardSize() / (1024 * 1024);
+    uint64_t cardSize = SD_MMC.cardSize() / (1024 * 1024);
     DEBUG_PRINTF("[SDCardDriver] Card size: %llu MB\n", cardSize);
 
     // Print volume info
-    uint64_t totalBytes = SD.totalBytes();
-    uint64_t usedBytes = SD.usedBytes();
+    uint64_t totalBytes = SD_MMC.totalBytes();
+    uint64_t usedBytes = SD_MMC.usedBytes();
     DEBUG_PRINTF("[SDCardDriver] Total space: %llu MB\n", totalBytes / (1024 * 1024));
     DEBUG_PRINTF("[SDCardDriver] Used space: %llu MB\n", usedBytes / (1024 * 1024));
     DEBUG_PRINTF("[SDCardDriver] Free space: %llu MB\n", (totalBytes - usedBytes) / (1024 * 1024));
@@ -95,7 +93,7 @@ bool SDCardDriver::init() {
 
 void SDCardDriver::unmount() {
     if (m_mounted) {
-        SD.end();
+        SD_MMC.end();
         m_mounted = false;
         DEBUG_PRINTLN("[SDCardDriver] SD card unmounted");
     }
@@ -103,27 +101,27 @@ void SDCardDriver::unmount() {
 
 uint64_t SDCardDriver::getTotalSpace() {
     if (!m_mounted) return 0;
-    return SD.totalBytes();
+    return SD_MMC.totalBytes();
 }
 
 uint64_t SDCardDriver::getUsedSpace() {
     if (!m_mounted) return 0;
-    return SD.usedBytes();
+    return SD_MMC.usedBytes();
 }
 
 uint64_t SDCardDriver::getFreeSpace() {
     if (!m_mounted) return 0;
-    return SD.totalBytes() - SD.usedBytes();
+    return SD_MMC.totalBytes() - SD_MMC.usedBytes();
 }
 
 bool SDCardDriver::fileExists(const char* path) {
     if (!m_mounted) return false;
-    return SD.exists(path);
+    return SD_MMC.exists(path);
 }
 
 bool SDCardDriver::dirExists(const char* path) {
     if (!m_mounted) return false;
-    File dir = SD.open(path);
+    File dir = SD_MMC.open(path);
     if (!dir) return false;
     bool isDir = dir.isDirectory();
     dir.close();
@@ -132,28 +130,28 @@ bool SDCardDriver::dirExists(const char* path) {
 
 bool SDCardDriver::createDir(const char* path) {
     if (!m_mounted) return false;
-    return SD.mkdir(path);
+    return SD_MMC.mkdir(path);
 }
 
 bool SDCardDriver::deleteFile(const char* path) {
     if (!m_mounted) return false;
-    return SD.remove(path);
+    return SD_MMC.remove(path);
 }
 
 bool SDCardDriver::deleteDir(const char* path) {
     if (!m_mounted) return false;
-    return SD.rmdir(path);
+    return SD_MMC.rmdir(path);
 }
 
 File SDCardDriver::openFile(const char* path, const char* mode) {
     if (!m_mounted) return File();
-    return SD.open(path, mode);
+    return SD_MMC.open(path, mode);
 }
 
 String SDCardDriver::readFile(const char* path) {
     if (!m_mounted) return "";
 
-    File file = SD.open(path, FILE_READ);
+    File file = SD_MMC.open(path, FILE_READ);
     if (!file) {
         DEBUG_PRINTF("[SDCardDriver] Failed to open file: %s\n", path);
         return "";
@@ -172,7 +170,7 @@ bool SDCardDriver::writeFile(const char* path, const String& content, bool appen
     if (!m_mounted) return false;
 
     const char* mode = append ? FILE_APPEND : FILE_WRITE;
-    File file = SD.open(path, mode);
+    File file = SD_MMC.open(path, mode);
     if (!file) {
         DEBUG_PRINTF("[SDCardDriver] Failed to open file for writing: %s\n", path);
         return false;
@@ -187,7 +185,7 @@ bool SDCardDriver::writeFile(const char* path, const String& content, bool appen
 int SDCardDriver::listFiles(const char* path, String* files, int maxFiles) {
     if (!m_mounted || !files || maxFiles <= 0) return 0;
 
-    File dir = SD.open(path);
+    File dir = SD_MMC.open(path);
     if (!dir || !dir.isDirectory()) {
         return 0;
     }
@@ -204,5 +202,3 @@ int SDCardDriver::listFiles(const char* path, String* files, int maxFiles) {
     dir.close();
     return count;
 }
-
-

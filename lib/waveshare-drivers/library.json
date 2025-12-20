@@ -1,0 +1,18 @@
+{
+    "name": "WaveshareDrivers",
+    "version": "1.0.0",
+    "description": "Low-level hardware drivers for ESP32-S3-Touch-LCD-1.85C (Waveshare)",
+    "keywords": ["esp32", "st77916", "qspi", "display", "touch", "waveshare"],
+    "authors": [
+        {
+            "name": "Waveshare",
+            "url": "https://www.waveshare.com"
+        }
+    ],
+    "repository": {
+        "type": "git",
+        "url": "https://www.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.85C"
+    },
+    "frameworks": "arduino",
+    "platforms": "espressif32"
+}

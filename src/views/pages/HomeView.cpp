@@ -4,8 +4,12 @@
  */
 
 #include "views/pages/HomeView.h"
+#include <TFT_eSPI.h>
 #include "controllers/NavigationController.h"
+#include "services/DatabaseService.h"
+#include <vector>
 #include "hardware/display/DisplayDriver.h"
+#include "utils/AssetManager.h"
 
 // Global callback wrappers (needed for C function pointers)
 static NavigationController* g_navController = nullptr;
@@ -33,7 +37,7 @@ static void launchSettings() {
 HomeView::HomeView()
     : m_grid(nullptr)
     , m_isDragging(false) {
-    
+
     m_isActive = false;
     m_lastTouch = {0, 0, false, 0};
     m_dragStart = {0, 0, false, 0};
@@ -47,7 +51,7 @@ HomeView::~HomeView() {
 
 void HomeView::onEnter() {
     DEBUG_PRINTLN("[HomeView] Entering...");
-    
+
     m_isActive = true;
     g_navController = &NavigationController::getInstance();
 
@@ -74,7 +78,7 @@ void HomeView::update() {
 void HomeView::render() {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Clear background
@@ -86,7 +90,7 @@ void HomeView::render() {
 
     // Draw hexagonal grid
     if (m_grid) {
-        m_grid->render();
+        m_grid->render(display.getTFT());
     }
 
     // Draw notification bar on border
@@ -179,9 +183,20 @@ void HomeView::loadApps() {
 }
 
 void HomeView::createAppIcon(const char* appName, const char* label) {
+    // Get app icon path
+    String iconPath = AssetManager::getInstance().getAppIconPath(appName);
+
+    // Check if icon exists
+    bool hasIcon = AssetManager::getInstance().assetExists(iconPath.c_str());
+    if (hasIcon) {
+        DEBUG_PRINTF("[HomeView] Found icon: %s\n", iconPath.c_str());
+    } else {
+        DEBUG_PRINTF("[HomeView] No icon for app: %s\n", appName);
+    }
+
     GridItem item;
     item.label = label;
-    item.icon = nullptr;  // TODO: Load actual icon
+    item.icon = nullptr;  // TODO: Load and decode icon when SVG/image loading is implemented
     item.backgroundColor = TFT_DARKGREY;
     item.userData = (void*)appName;
 
@@ -204,5 +219,3 @@ void HomeView::createAppIcon(const char* appName, const char* label) {
 PageView* createHomeView() {
     return new HomeView();
 }
-
-

@@ -4,8 +4,10 @@
  */
 
 #include "views/pages/LoginView.h"
-#include "controllers/NavigationController.h"
+#include <TFT_eSPI.h>
 #include "hardware/display/DisplayDriver.h"
+#include "controllers/NavigationController.h"
+#include "utils/AssetManager.h"
 
 // Global callback helpers for user selection
 struct UserCallbackData {
@@ -19,7 +21,7 @@ LoginView::LoginView()
     : m_grid(nullptr)
     , m_isDragging(false)
     , m_selectedUserId(-1) {
-    
+
     m_isActive = false;
     m_lastTouch = {0, 0, false, 0};
 }
@@ -28,7 +30,7 @@ LoginView::~LoginView() {
     if (m_grid) {
         delete m_grid;
     }
-    
+
     // Clean up callbacks
     for (auto* data : g_userCallbacks) {
         delete data;
@@ -38,7 +40,7 @@ LoginView::~LoginView() {
 
 void LoginView::onEnter() {
     DEBUG_PRINTLN("[LoginView] Entering...");
-    
+
     m_isActive = true;
     m_selectedUserId = -1;
 
@@ -65,7 +67,7 @@ void LoginView::update() {
 void LoginView::render() {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Clear background
@@ -82,7 +84,7 @@ void LoginView::render() {
 
     // Draw hexagonal grid of users
     if (m_grid) {
-        m_grid->render();
+        m_grid->render(display.getTFT());
     }
 
     // Draw instruction text
@@ -132,7 +134,7 @@ void LoginView::loadUsers() {
 
     // Clear existing users
     m_grid->clear();
-    
+
     // Clean up old callbacks
     for (auto* data : g_userCallbacks) {
         delete data;
@@ -145,7 +147,7 @@ void LoginView::loadUsers() {
 
     if (userCount == 0) {
         DEBUG_PRINTLN("[LoginView] No users found!");
-        
+
         // TODO: Show "Create User" button
         GridItem item;
         item.label = "Create User";
@@ -178,21 +180,34 @@ void LoginView::createUserIcon(User* user) {
     callbackData->view = this;
     g_userCallbacks.push_back(callbackData);
 
+    // Get profile picture path
+    String profilePath = AssetManager::getInstance().getUserProfilePath(
+        user->getUsername().c_str()
+    );
+
+    // Check if profile picture exists
+    bool hasProfilePic = AssetManager::getInstance().assetExists(profilePath.c_str());
+    if (hasProfilePic) {
+        DEBUG_PRINTF("[LoginView] Found profile picture: %s\n", profilePath.c_str());
+    } else {
+        DEBUG_PRINTF("[LoginView] No profile picture for user: %s\n", user->getUsername().c_str());
+    }
+
     // Create grid item
     GridItem item;
     item.label = user->getUsername().c_str();
-    item.icon = nullptr;  // TODO: Load profile image
-    item.backgroundColor = TFT_DARKBLUE;
+    item.icon = nullptr;  // TODO: Load and decode profile image when image loading is implemented
+    item.backgroundColor = TFT_NAVY;
     item.userData = callbackData;
-    
+
     // Set callback
     item.onTap = [callbackData]() {
         DEBUG_PRINTF("[LoginView] User tapped: %d\n", callbackData->userId);
-        
+
         // Attempt login
         if (AuthService::getInstance().login(callbackData->userId)) {
             DEBUG_PRINTLN("[LoginView] Login successful!");
-            
+
             // Navigate to home
             NavigationController::getInstance().navigateTo("/", true);
         } else {
@@ -206,13 +221,13 @@ void LoginView::createUserIcon(User* user) {
 
 void LoginView::onUserSelected(int userId) {
     m_selectedUserId = userId;
-    
+
     DEBUG_PRINTF("[LoginView] User selected: %d\n", userId);
-    
+
     // Attempt login
     if (AuthService::getInstance().login(userId)) {
         DEBUG_PRINTLN("[LoginView] Login successful!");
-        
+
         // Navigate to home
         NavigationController::getInstance().navigateTo("/", true);
     } else {
@@ -223,5 +238,3 @@ void LoginView::onUserSelected(int userId) {
 PageView* createLoginView() {
     return new LoginView();
 }
-
-

@@ -1,0 +1,328 @@
+# ESP32 Assistant Database Seeding Tool (PowerShell)
+# Works natively on Windows with Python + SQLite3
+
+param(
+    [switch]$Init,
+    [switch]$ListUsers,
+    [switch]$Help,
+    [string]$User = "",
+    [string]$Password = "",
+    [string]$DisplayName = "",
+    [int]$UserId = 0,
+    [string]$App = "",
+    [string]$Key = "",
+    [string]$Value = "",
+    [string]$Type = "api_token",
+    [string]$DbPath = "data\database\esp-assistant.db",
+    [string]$SchemaPath = "data\schema.sql"
+)
+
+# Colors
+function Write-Success { param($msg) Write-Host "✔ $msg" -ForegroundColor Green }
+function Write-Error { param($msg) Write-Host "✖ $msg" -ForegroundColor Red }
+function Write-Warning { param($msg) Write-Host "⚠ $msg" -ForegroundColor Yellow }
+function Write-Info { param($msg) Write-Host "ℹ $msg" -ForegroundColor Cyan }
+
+function Show-Help {
+    Write-Host "`n" -NoNewline
+    Write-Host "ESP32 Assistant Database Seeding Tool" -ForegroundColor Cyan
+    Write-Host "====================================" -ForegroundColor Cyan
+    Write-Host "`n"
+
+    Write-Host "Initialize Database:" -ForegroundColor Green
+    Write-Host "  .\Seed-Database.ps1 -Init"
+    Write-Host "`n"
+
+    Write-Host "Create User:" -ForegroundColor Green
+    Write-Host "  .\Seed-Database.ps1 -User admin -Password SecurePass123"
+    Write-Host "  .\Seed-Database.ps1 -User admin -Password pass123 -DisplayName 'Admin User'"
+    Write-Host "`n"
+
+    Write-Host "Add App Credential:" -ForegroundColor Green
+    Write-Host "  .\Seed-Database.ps1 -UserId 1 -App spotify -Key client_id -Value YOUR_CLIENT_ID"
+    Write-Host "  .\Seed-Database.ps1 -UserId 1 -App slack -Key bot_token -Value xoxb-YOUR_TOKEN"
+    Write-Host "`n"
+
+    Write-Host "List Users:" -ForegroundColor Green
+    Write-Host "  .\Seed-Database.ps1 -ListUsers"
+    Write-Host "`n"
+
+    Write-Host "Available Apps:" -ForegroundColor Yellow
+    Write-Host "  • spotify        (keys: client_id, client_secret, access_token, refresh_token)"
+    Write-Host "  • slack          (keys: bot_token, user_token, app_token, signing_secret)"
+    Write-Host "  • home_assistant (keys: access_token, server_url)"
+    Write-Host "  • weather        (keys: api_key)"
+    Write-Host "  • calendar       (keys: api_key, access_token)"
+    Write-Host "`n"
+}
+
+function Get-Timestamp {
+    return [int][double]::Parse((Get-Date -UFormat %s))
+}
+
+function Get-Salt {
+    $timestamp = Get-Date -Format "yyyyMMddHHmmss"
+    $random = Get-Random
+    return "$timestamp$random".GetHashCode().ToString("X")
+}
+
+function Get-Hash {
+    param($input, $salt)
+    $combined = "$input$salt"
+    $md5 = [System.Security.Cryptography.MD5]::Create()
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes($combined)
+    $hash = $md5.ComputeHash($bytes)
+    return [BitConverter]::ToString($hash).Replace("-", "").ToLower()
+}
+
+function Get-Base64 {
+    param($input)
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes($input)
+    return [Convert]::ToBase64String($bytes)
+}
+
+function Get-IV {
+    $random = -join ((0..31) | ForEach-Object { "{0:X}" -f (Get-Random -Maximum 16) })
+    return $random.ToLower()
+}
+
+function Initialize-Database {
+    Write-Info "Initializing database: $DbPath"
+
+    # Create directory
+    $dir = Split-Path $DbPath
+    if (!(Test-Path $dir)) {
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    }
+
+    # Check if schema exists
+    if (!(Test-Path $SchemaPath)) {
+        Write-Error "Schema file not found: $SchemaPath"
+        return $false
+    }
+
+    # Read schema
+    $schema = Get-Content $SchemaPath -Raw
+
+    # Execute with Python SQLite3
+    $pythonScript = @"
+import sqlite3
+import sys
+
+try:
+    conn = sqlite3.connect('$($DbPath.Replace('\', '/'))')
+    conn.executescript('''$schema''')
+    conn.close()
+    print('SUCCESS')
+except Exception as e:
+    print(f'ERROR: {e}', file=sys.stderr)
+    sys.exit(1)
+"@
+
+    $result = $pythonScript | python -
+
+    if ($LASTEXITCODE -eq 0) {
+        Write-Success "Database initialized successfully!"
+        return $true
+    } else {
+        Write-Error "Failed to initialize database"
+        return $false
+    }
+}
+
+function New-User {
+    if ($User -eq "" -or $Password -eq "") {
+        Write-Error "Username and password are required!"
+        return $false
+    }
+
+    Write-Info "Creating user: $User"
+
+    $salt = Get-Salt
+    $passwordHash = Get-Hash $Password $salt
+    $display = if ($DisplayName -eq "") { $User } else { $DisplayName }
+    $timestamp = Get-Timestamp
+
+    $pythonScript = @"
+import sqlite3
+import sys
+
+try:
+    conn = sqlite3.connect('$($DbPath.Replace('\', '/'))')
+    cursor = conn.cursor()
+
+    # Insert user
+    cursor.execute('''
+        INSERT INTO users (username, password_hash, password_salt, display_name, created_at, is_active)
+        VALUES (?, ?, ?, ?, ?, 1)
+    ''', ('$User', '$passwordHash', '$salt', '$display', $timestamp))
+
+    user_id = cursor.lastrowid
+
+    # Enable settings app
+    cursor.execute('''
+        INSERT INTO user_apps (user_id, app_id, is_enabled, display_order, added_at)
+        VALUES (?, (SELECT id FROM apps WHERE app_name='settings'), 1, 0, ?)
+    ''', (user_id, $timestamp))
+
+    conn.commit()
+    conn.close()
+
+    print(f'SUCCESS:{user_id}')
+except sqlite3.IntegrityError:
+    print('ERROR: User already exists', file=sys.stderr)
+    sys.exit(1)
+except Exception as e:
+    print(f'ERROR: {e}', file=sys.stderr)
+    sys.exit(1)
+"@
+
+    $result = $pythonScript | python -
+
+    if ($LASTEXITCODE -eq 0) {
+        $userId = $result.Split(':')[1]
+        Write-Success "User created successfully!"
+        Write-Info "User ID: $userId"
+        Write-Info "Username: $User"
+        return $true
+    } else {
+        Write-Error "Failed to create user"
+        return $false
+    }
+}
+
+function Add-AppCredential {
+    if ($UserId -le 0 -or $App -eq "" -or $Key -eq "" -or $Value -eq "") {
+        Write-Error "UserId, App, Key, and Value are required!"
+        return $false
+    }
+
+    Write-Info "Adding $Key for $App"
+
+    $encrypted = Get-Base64 $Value
+    $iv = Get-IV
+    $timestamp = Get-Timestamp
+
+    $pythonScript = @"
+import sqlite3
+import sys
+
+try:
+    conn = sqlite3.connect('$($DbPath.Replace('\', '/'))')
+    cursor = conn.cursor()
+
+    # Get app ID
+    cursor.execute('SELECT id FROM apps WHERE app_name=?', ('$App',))
+    row = cursor.fetchone()
+    if not row:
+        print('ERROR: App not found: $App', file=sys.stderr)
+        sys.exit(1)
+
+    app_id = row[0]
+
+    # Insert or replace credential
+    cursor.execute('''
+        INSERT OR REPLACE INTO app_credentials
+        (user_id, app_id, credential_type, credential_key, credential_value, encryption_iv, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ''', ($UserId, app_id, '$Type', '$Key', '$encrypted', '$iv', $timestamp, $timestamp))
+
+    # Enable app for user
+    cursor.execute('''
+        INSERT OR IGNORE INTO user_apps (user_id, app_id, is_enabled, display_order, added_at)
+        VALUES (?, ?, 1, (SELECT COALESCE(MAX(display_order), 0) + 1 FROM user_apps WHERE user_id=?), ?)
+    ''', ($UserId, app_id, $UserId, $timestamp))
+
+    conn.commit()
+    conn.close()
+    print('SUCCESS')
+except Exception as e:
+    print(f'ERROR: {e}', file=sys.stderr)
+    sys.exit(1)
+"@
+
+    $result = $pythonScript | python -
+
+    if ($LASTEXITCODE -eq 0) {
+        Write-Success "Credential added successfully!"
+        return $true
+    } else {
+        Write-Error "Failed to add credential"
+        return $false
+    }
+}
+
+function Show-Users {
+    $pythonScript = @"
+import sqlite3
+
+try:
+    conn = sqlite3.connect('$($DbPath.Replace('\', '/'))')
+    cursor = conn.cursor()
+
+    cursor.execute('SELECT id, username, display_name, created_at, is_active FROM users')
+    users = cursor.fetchall()
+
+    if not users:
+        print('NONE')
+    else:
+        for user in users:
+            print(f'{user[0]}|{user[1]}|{user[2]}|{user[3]}|{user[4]}')
+
+    conn.close()
+except Exception as e:
+    print(f'ERROR: {e}', file=sys.stderr)
+"@
+
+    $result = $pythonScript | python -
+
+    if ($result -eq "NONE") {
+        Write-Warning "No users found. Create one with: -User <username> -Password <password>"
+        return
+    }
+
+    Write-Host "`n"
+    Write-Host "Users in database:" -ForegroundColor Cyan
+    Write-Host "──────────────────────────────────────────────" -ForegroundColor Cyan
+
+    foreach ($line in $result) {
+        if ($line -match "^(\d+)\|(.+)\|(.+)\|(\d+)\|(\d+)$") {
+            Write-Host "ID: $($matches[1])" -ForegroundColor Green
+            Write-Host "  Username: $($matches[2])"
+            Write-Host "  Display Name: $($matches[3])"
+            $active = if ($matches[5] -eq "1") { "Yes" } else { "No" }
+            Write-Host "  Active: $active"
+            Write-Host "──────────────────────────────────────────────" -ForegroundColor Cyan
+        }
+    }
+    Write-Host "`n"
+}
+
+# Main execution
+if ($Help -or $PSBoundParameters.Count -eq 0) {
+    Show-Help
+    exit 0
+}
+
+if ($Init) {
+    Initialize-Database
+    exit 0
+}
+
+if ($User -ne "" -and $Password -ne "") {
+    New-User
+    exit 0
+}
+
+if ($UserId -gt 0 -and $App -ne "") {
+    Add-AppCredential
+    exit 0
+}
+
+if ($ListUsers) {
+    Show-Users
+    exit 0
+}
+
+Write-Error "Invalid arguments. Use -Help for usage information."
+exit 1

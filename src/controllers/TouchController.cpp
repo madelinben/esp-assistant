@@ -17,7 +17,7 @@ TouchController& TouchController::getInstance() {
 }
 
 TouchController::TouchController()
-    : m_lastEvent(TouchEvent::NONE)
+    : m_lastEvent(TOUCH_NONE)
     , m_touchStartTime(0)
     , m_isDragging(false) {
     m_currentTouch = {0, 0, false, 0};
@@ -33,7 +33,7 @@ bool TouchController::init() {
 }
 
 void TouchController::update() {
-    m_lastEvent = TouchEvent::NONE;
+    m_lastEvent = TOUCH_NONE;
     m_lastTouch = m_currentTouch;
 
     TouchData rawData;
@@ -55,13 +55,13 @@ void TouchController::update() {
     } else if (!touched && m_lastTouch.pressed) {
         // Touch ended
         uint32_t duration = millis() - m_touchStartTime;
-        
+
         if (m_isDragging) {
-            m_lastEvent = TouchEvent::DRAG_END;
+            m_lastEvent = DRAG_END;
         } else if (duration < TAP_MAX_DURATION) {
-            m_lastEvent = TouchEvent::TAP;
+            m_lastEvent = TAP;
         }
-        
+
         resetGestureState();
     }
 }
@@ -74,7 +74,7 @@ void TouchController::detectGestures() {
     // Long press detection
     if (!m_isDragging && duration > LONG_PRESS_DURATION) {
         if (abs(deltaX) < DRAG_THRESHOLD && abs(deltaY) < DRAG_THRESHOLD) {
-            m_lastEvent = TouchEvent::LONG_PRESS;
+            m_lastEvent = LONG_PRESS;
             return;
         }
     }
@@ -82,10 +82,10 @@ void TouchController::detectGestures() {
     // Drag detection
     if (abs(deltaX) > DRAG_THRESHOLD || abs(deltaY) > DRAG_THRESHOLD) {
         if (!m_isDragging) {
-            m_lastEvent = TouchEvent::DRAG_START;
+            m_lastEvent = DRAG_START;
             m_isDragging = true;
         } else {
-            m_lastEvent = TouchEvent::DRAG_MOVE;
+            m_lastEvent = DRAG_MOVE;
         }
     }
 }
@@ -100,5 +100,3 @@ bool TouchController::isInsideCircle(int16_t x, int16_t y) const {
     int16_t dy = y - SCREEN_CENTER_Y;
     return (dx * dx + dy * dy) <= (SCREEN_RADIUS * SCREEN_RADIUS);
 }
-
-

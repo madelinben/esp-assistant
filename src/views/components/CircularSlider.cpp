@@ -4,6 +4,8 @@
  */
 
 #include "views/components/CircularSlider.h"
+#include <TFT_eSPI.h>
+#include "hardware/display/DisplayDriver.h"
 #include <cmath>
 
 // Helper function to normalize angle to 0-360 range
@@ -49,11 +51,11 @@ CircularSlider::~CircularSlider() {
 void CircularSlider::setRange(float min, float max) {
     m_minValue = min;
     m_maxValue = max;
-    
+
     // Clamp current value to new range
     if (m_value < m_minValue) m_value = m_minValue;
     if (m_value > m_maxValue) m_value = m_maxValue;
-    
+
     calculateValueFromAngle();
 }
 
@@ -61,26 +63,26 @@ void CircularSlider::setValue(float value) {
     // Clamp value to range
     if (value < m_minValue) value = m_minValue;
     if (value > m_maxValue) value = m_maxValue;
-    
+
     if (m_value != value) {
         m_value = value;
         m_targetValue = value;
-        
+
         // Calculate angle from value
         float normalizedValue = (m_value - m_minValue) / (m_maxValue - m_minValue);
-        
+
         // Map to angle range (270 degrees)
         int16_t angleRange = 270;
         m_currentAngle = m_startAngle + (int16_t)(normalizedValue * angleRange);
         m_currentAngle = normalizeAngle(m_currentAngle);
-        
+
         m_hasChanged = true;
     }
 }
 
 void CircularSlider::setMode(SliderMode mode) {
     m_mode = mode;
-    
+
     // Set default colors based on mode
     switch (mode) {
         case SliderMode::VOLUME:
@@ -143,13 +145,13 @@ void CircularSlider::update(const TouchPoint& touchPoint) {
         if (!m_isDragging) {
             m_isDragging = true;
         }
-        
+
         // Update angle based on touch position
         calculateAngleFromTouch(touchPoint.x, touchPoint.y);
         calculateValueFromAngle();
-        
+
         m_hasChanged = true;
-        
+
         // Call callback if value changed
         if (m_onValueChanged) {
             m_onValueChanged(m_value);
@@ -162,7 +164,7 @@ void CircularSlider::update(const TouchPoint& touchPoint) {
     if (m_value != m_targetValue) {
         float diff = m_targetValue - m_value;
         m_value += diff * 0.2f;  // Smooth interpolation
-        
+
         if (fabs(diff) < 0.1f) {
             m_value = m_targetValue;
         }
@@ -172,7 +174,7 @@ void CircularSlider::update(const TouchPoint& touchPoint) {
 void CircularSlider::render() {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Draw inactive arc (full range)
@@ -192,7 +194,7 @@ void CircularSlider::render() {
         float angleRad = (m_currentAngle - 90) * DEG_TO_RAD;
         int16_t indicatorX = m_centerX + (int16_t)(m_radius * cos(angleRad));
         int16_t indicatorY = m_centerY + (int16_t)(m_radius * sin(angleRad));
-        
+
         sprite->fillCircle(indicatorX, indicatorY, 8, m_activeColor);
         sprite->drawCircle(indicatorX, indicatorY, 8, TFT_WHITE);
     }
@@ -205,19 +207,54 @@ bool CircularSlider::contains(int16_t x, int16_t y) const {
     return (dist >= m_innerRadius && dist <= m_radius);
 }
 
+bool CircularSlider::handleDrag(int16_t x, int16_t y) {
+    if (!m_enabled) return false;
+
+    // Check if touch is within slider bounds
+    if (!contains(x, y)) {
+        m_isDragging = false;
+        return false;
+    }
+
+    // Store previous value
+    float previousValue = m_value;
+
+    // Start dragging
+    m_isDragging = true;
+
+    // Calculate new angle and value from touch position
+    calculateAngleFromTouch(x, y);
+    calculateValueFromAngle();
+
+    // Check if value changed
+    bool valueChanged = (fabs(m_value - previousValue) > 0.001f);
+
+    if (valueChanged) {
+        m_hasChanged = true;
+        m_targetValue = m_value;
+
+        // Call callback if registered
+        if (m_onValueChanged) {
+            m_onValueChanged(m_value);
+        }
+    }
+
+    return valueChanged;
+}
+
 void CircularSlider::calculateAngleFromTouch(int16_t touchX, int16_t touchY) {
     // Calculate angle from center to touch point
     int16_t dx = touchX - m_centerX;
     int16_t dy = touchY - m_centerY;
-    
+
     // Calculate angle in degrees (0 = right, 90 = down, 180 = left, 270 = up)
     float angleRad = atan2(dy, dx);
     int16_t angleDeg = (int16_t)(angleRad * RAD_TO_DEG);
-    
+
     // Convert to our coordinate system (0 = up)
     angleDeg += 90;
     angleDeg = normalizeAngle(angleDeg);
-    
+
     // Clamp to valid range (135° to 45° = 270° range)
     // Map to 0-270 range
     int16_t relativeAngle;
@@ -226,7 +263,7 @@ void CircularSlider::calculateAngleFromTouch(int16_t touchX, int16_t touchY) {
     } else {
         relativeAngle = (360 - m_startAngle) + angleDeg;
     }
-    
+
     // Clamp to 270 degree range
     if (relativeAngle > 270) {
         // Snap to nearest end
@@ -236,7 +273,7 @@ void CircularSlider::calculateAngleFromTouch(int16_t touchX, int16_t touchY) {
             relativeAngle = 0;
         }
     }
-    
+
     m_currentAngle = normalizeAngle(m_startAngle + relativeAngle);
 }
 
@@ -248,10 +285,10 @@ void CircularSlider::calculateValueFromAngle() {
     } else {
         relativeAngle = (360 - m_startAngle) + m_currentAngle;
     }
-    
+
     // Normalize to 0-1 range
     float normalizedValue = (float)relativeAngle / 270.0f;
-    
+
     // Map to value range
     m_targetValue = m_minValue + (normalizedValue * (m_maxValue - m_minValue));
     m_value = m_targetValue;
@@ -260,7 +297,7 @@ void CircularSlider::calculateValueFromAngle() {
 void CircularSlider::drawArc(int16_t cx, int16_t cy, int16_t r, int16_t startAngle, int16_t endAngle, uint32_t color, int16_t thickness) {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Calculate angle range
@@ -270,18 +307,18 @@ void CircularSlider::drawArc(int16_t cx, int16_t cy, int16_t r, int16_t startAng
     } else {
         angleRange = (360 - startAngle) + endAngle;
     }
-    
+
     // Draw arc using small line segments
     int16_t segments = angleRange / 2;  // 2 degrees per segment
     if (segments < 1) segments = 1;
-    
+
     for (int16_t i = 0; i <= segments; i++) {
         float t = (float)i / (float)segments;
         int16_t angle = startAngle + (int16_t)(t * angleRange);
         angle = normalizeAngle(angle);
-        
+
         float angleRad = (angle - 90) * DEG_TO_RAD;
-        
+
         // Draw thick arc by drawing multiple circles at different radii
         for (int16_t j = 0; j < thickness; j++) {
             int16_t currentR = r - j;
@@ -295,19 +332,19 @@ void CircularSlider::drawArc(int16_t cx, int16_t cy, int16_t r, int16_t startAng
 void CircularSlider::drawCenterContent() {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Format and draw value
     String valueStr = formatValue();
-    
+
     sprite->setTextColor(m_textColor);
     sprite->setTextDatum(MC_DATUM);
-    
+
     // Draw value (large font)
     sprite->setTextSize(2);
     sprite->drawString(valueStr, m_centerX, m_centerY);
-    
+
     // Draw label (small font)
     if (m_label.length() > 0) {
         sprite->setTextSize(1);
@@ -318,7 +355,7 @@ void CircularSlider::drawCenterContent() {
 
 String CircularSlider::formatValue() const {
     String result;
-    
+
     switch (m_mode) {
         case SliderMode::VOLUME:
             result = String((int)m_value) + "%";
@@ -345,8 +382,6 @@ String CircularSlider::formatValue() const {
             result = String((int)m_value);
             break;
     }
-    
+
     return result;
 }
-
-

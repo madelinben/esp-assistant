@@ -1,7 +1,7 @@
 /**
  * @file SlackController.h
  * @brief Slack controller for API integration - MVC Controller Layer
- * 
+ *
  * Manages Slack API interactions and real-time notifications.
  * Part of MVC architecture - Controller layer (app controller).
  */
@@ -18,23 +18,9 @@
 #include "models/slack/SlackNotification.h"
 
 /**
- * @enum SlackNotificationType
- * @brief Types of Slack notifications
- */
-enum class SlackNotificationType {
-    MESSAGE,
-    MENTION,
-    CHANNEL_UPDATE,
-    DIRECT_MESSAGE,
-    CALL,
-    FILE_SHARED,
-    UNKNOWN
-};
-
-/**
  * @class SlackController
  * @brief Singleton controller for Slack integration
- * 
+ *
  * Features:
  * - Real-time notifications
  * - Message monitoring
@@ -177,5 +163,3 @@ private:
 };
 
 #endif // SLACK_CONTROLLER_H
-
-

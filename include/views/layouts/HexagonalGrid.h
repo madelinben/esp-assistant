@@ -1,7 +1,7 @@
 /**
  * @file HexagonalGrid.h
  * @brief Hexagonal grid layout (Apple Watch style) - MVC View Layer
- * 
+ *
  * Implements an interlocking hexagonal grid pattern for displaying
  * circular icons. Items spiral outward from center.
  * Part of MVC architecture - View layer (layout).
@@ -12,7 +12,11 @@
 
 #include <Arduino.h>
 #include <vector>
+#include <functional>
 #include "config/Config.h"
+
+// Forward declaration for TFT_eSPI
+class TFT_eSPI;
 
 /**
  * @struct GridItem
@@ -22,9 +26,9 @@ struct GridItem {
     const char* label;
     const uint16_t* icon;     // Icon image data (RGB565)
     uint16_t backgroundColor;
-    void (*onTap)();          // Callback when tapped
+    std::function<void()> onTap;  // Callback when tapped (supports lambdas)
     void* userData;           // Custom data pointer
-    
+
     // Calculated position
     int16_t x;
     int16_t y;
@@ -35,7 +39,7 @@ struct GridItem {
 /**
  * @class HexagonalGrid
  * @brief Hexagonal grid layout manager (Apple Watch style)
- * 
+ *
  * Manages circular items in a hexagonal pattern:
  * - Center item first
  * - Spiral arrangement outward
@@ -51,7 +55,7 @@ public:
      * @param itemRadius Radius of each circular item
      * @param spacing Spacing between items
      */
-    HexagonalGrid(int16_t centerX = SCREEN_CENTER_X, 
+    HexagonalGrid(int16_t centerX = SCREEN_CENTER_X,
                   int16_t centerY = SCREEN_CENTER_Y,
                   int16_t itemRadius = HEX_ITEM_RADIUS,
                   int16_t spacing = HEX_SPACING);
@@ -77,8 +81,11 @@ public:
 
     /**
      * @brief Render grid to display
+     * @param tft Display driver reference
+     * @param offsetX Horizontal offset in pixels
+     * @param offsetY Vertical offset in pixels
      */
-    void render();
+    void render(TFT_eSPI& tft, int16_t offsetX = 0, int16_t offsetY = 0);
 
     /**
      * @brief Handle touch tap
@@ -133,6 +140,14 @@ public:
     GridItem* getItem(int index);
 
     /**
+     * @brief Get item tapped at coordinates
+     * @param x Touch X coordinate
+     * @param y Touch Y coordinate
+     * @return Item index or -1 if no item was tapped
+     */
+    int getTappedItem(int16_t x, int16_t y);
+
+    /**
      * @brief Enable/disable smooth scrolling animation
      */
     void setSmoothScrolling(bool enabled) { m_smoothScrolling = enabled; }
@@ -153,11 +168,11 @@ private:
     int16_t m_scrollOffsetY;
     int16_t m_maxScrollX;
     int16_t m_maxScrollY;
-    
+
     // Hexagonal pattern parameters
     float m_hexDistance;  // Distance between hex centers
     bool m_smoothScrolling;
-    
+
     // Hexagonal spiral pattern (ring indices)
     // Ring 0: 1 item (center)
     // Ring 1: 6 items
@@ -167,5 +182,3 @@ private:
 };
 
 #endif // HEXAGONAL_GRID_H
-
-

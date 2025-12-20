@@ -1,10 +1,12 @@
 /**
  * @file HomeAssistantView.cpp
- * @brief Implementation of HomeAssistantView
+ * @brief Home Assistant app view implementation
  */
 
 #include "views/apps/home-assistant/HomeAssistantView.h"
+#include <TFT_eSPI.h>
 #include "hardware/display/DisplayDriver.h"
+#include "controllers/apps/home-assistant/HomeAssistantController.h"
 
 // Global callback wrappers for device types
 static HomeAssistantView* g_homeAssistantView = nullptr;
@@ -28,7 +30,7 @@ HomeAssistantView::HomeAssistantView()
     , m_isDragging(false)
     , m_showSlider(false)
     , m_lastUpdate(0) {
-    
+
     m_isActive = false;
     m_lastTouch = {0, 0, false, 0};
 }
@@ -47,20 +49,20 @@ HomeAssistantView::~HomeAssistantView() {
 
 void HomeAssistantView::onEnter() {
     DEBUG_PRINTLN("[HomeAssistantView] Entering...");
-    
+
     m_isActive = true;
     g_homeAssistantView = this;
     m_controller = &HomeAssistantController::getInstance();
-    
+
     // Create hexagonal grid
     if (!m_grid) {
         m_grid = new HexagonalGrid(SCREEN_CENTER_X, SCREEN_CENTER_Y);
     }
-    
+
     // Load device types
     m_mode = HomeAssistantViewMode::DEVICE_TYPES;
     loadDeviceTypes();
-    
+
     DEBUG_PRINTLN("[HomeAssistantView] Entered");
 }
 
@@ -84,7 +86,7 @@ void HomeAssistantView::update() {
 void HomeAssistantView::render() {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Clear background
@@ -111,7 +113,7 @@ void HomeAssistantView::render() {
 void HomeAssistantView::renderDeviceTypes() {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Draw title
@@ -122,7 +124,7 @@ void HomeAssistantView::renderDeviceTypes() {
 
     // Draw hexagonal grid of device types
     if (m_grid) {
-        m_grid->render();
+        m_grid->render(display.getTFT());
     }
 
     // Draw instruction
@@ -134,14 +136,14 @@ void HomeAssistantView::renderDeviceTypes() {
 void HomeAssistantView::renderDeviceList() {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Draw title based on selected type
     sprite->setTextColor(TFT_WHITE);
     sprite->setTextDatum(TC_DATUM);
     sprite->setTextSize(1);
-    
+
     const char* typeTitle = "DEVICES";
     switch (m_selectedType) {
         case HomeAssistantDeviceType::LIGHT:
@@ -163,7 +165,7 @@ void HomeAssistantView::renderDeviceList() {
 
     // Draw device grid
     if (m_grid) {
-        m_grid->render();
+        m_grid->render(display.getTFT());
     }
 
     // Draw back hint
@@ -200,11 +202,11 @@ void HomeAssistantView::renderDeviceControl() {
 
 void HomeAssistantView::renderLightControl() {
     if (m_selectedDeviceIndex < 0 || m_selectedDeviceIndex >= m_deviceCount) return;
-    
+
     const HomeAssistantDevice& device = m_devices[m_selectedDeviceIndex];
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Draw device name
@@ -216,14 +218,14 @@ void HomeAssistantView::renderLightControl() {
     // Draw light bulb icon
     int16_t iconY = SCREEN_CENTER_Y - 40;
     int16_t iconRadius = 50;
-    
+
     // Color based on state
-    uint16_t bulbColor = (device.state == HomeAssistantDeviceState::ON) ? 
+    uint16_t bulbColor = (device.state == HomeAssistantDeviceState::ON) ?
                           TFT_YELLOW : TFT_DARKGREY;
-    
+
     // Draw bulb
     sprite->fillCircle(SCREEN_CENTER_X, iconY, iconRadius, bulbColor);
-    
+
     // Draw brightness if on
     if (device.state == HomeAssistantDeviceState::ON && device.brightness > 0) {
         sprite->setTextColor(TFT_BLACK);
@@ -254,11 +256,11 @@ void HomeAssistantView::renderLightControl() {
 
 void HomeAssistantView::renderClimateControl() {
     if (m_selectedDeviceIndex < 0 || m_selectedDeviceIndex >= m_deviceCount) return;
-    
+
     const HomeAssistantDevice& device = m_devices[m_selectedDeviceIndex];
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Draw device name
@@ -300,11 +302,11 @@ void HomeAssistantView::renderClimateControl() {
 
 void HomeAssistantView::renderMediaPlayerControl() {
     if (m_selectedDeviceIndex < 0 || m_selectedDeviceIndex >= m_deviceCount) return;
-    
+
     const HomeAssistantDevice& device = m_devices[m_selectedDeviceIndex];
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Draw device name
@@ -327,7 +329,7 @@ void HomeAssistantView::renderMediaPlayerControl() {
         sprite->setTextColor(TFT_LIGHTGREY);
         sprite->setTextSize(1);
         sprite->drawString(device.mediaTitle.c_str(), SCREEN_CENTER_X, iconY + iconRadius + 20);
-        
+
         if (device.mediaArtist.length() > 0) {
             sprite->setTextColor(TFT_DARKGREY);
             sprite->drawString(device.mediaArtist.c_str(), SCREEN_CENTER_X, iconY + iconRadius + 40);
@@ -346,11 +348,11 @@ void HomeAssistantView::renderMediaPlayerControl() {
 
 void HomeAssistantView::renderSensorDisplay() {
     if (m_selectedDeviceIndex < 0 || m_selectedDeviceIndex >= m_deviceCount) return;
-    
+
     const HomeAssistantDevice& device = m_devices[m_selectedDeviceIndex];
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Draw device name
@@ -501,7 +503,7 @@ void HomeAssistantView::createDeviceIcon(const HomeAssistantDevice& device) {
     GridItem item;
     item.label = device.friendlyName.c_str();
     item.icon = nullptr;
-    
+
     // Color based on state
     if (device.state == HomeAssistantDeviceState::ON) {
         item.backgroundColor = TFT_GREEN;
@@ -533,7 +535,7 @@ void HomeAssistantView::selectDevice(int deviceIndex) {
     m_selectedDeviceIndex = deviceIndex;
     m_mode = HomeAssistantViewMode::DEVICE_CONTROL;
     m_showSlider = false;
-    
+
     // Create slider if needed
     if (!m_slider) {
         m_slider = new CircularSlider(SCREEN_CENTER_X, SCREEN_CENTER_Y, 100, 80);
@@ -548,21 +550,21 @@ void HomeAssistantView::toggleDevicePower() {
     HomeAssistantDevice& device = m_devices[m_selectedDeviceIndex];
     bool turnOn = (device.state == HomeAssistantDeviceState::OFF);
 
-    DEBUG_PRINTF("[HomeAssistantView] Toggle device %s: %s\n", 
+    DEBUG_PRINTF("[HomeAssistantView] Toggle device %s: %s\n",
                  device.entityId.c_str(), turnOn ? "ON" : "OFF");
 
-    m_controller->toggleDevice(device.entityId.c_str(), turnOn);
-    
+    m_controller->toggle(device.entityId.c_str());
+
     // Update local state
     device.state = turnOn ? HomeAssistantDeviceState::ON : HomeAssistantDeviceState::OFF;
 }
 
 void HomeAssistantView::updateBrightness(float value) {
     if (m_selectedDeviceIndex < 0 || m_selectedDeviceIndex >= m_deviceCount) return;
-    
+
     HomeAssistantDevice& device = m_devices[m_selectedDeviceIndex];
     device.brightness = (uint8_t)(value * 255);
-    
+
     // TODO: Send to Home Assistant
 }
 
@@ -576,15 +578,13 @@ void HomeAssistantView::updateTemperature(float value) {
 
 void HomeAssistantView::updateVolume(float value) {
     if (m_selectedDeviceIndex < 0 || m_selectedDeviceIndex >= m_deviceCount) return;
-    
+
     HomeAssistantDevice& device = m_devices[m_selectedDeviceIndex];
     device.volume = value;
-    
+
     // TODO: Send to Home Assistant
 }
 
 PageView* createHomeAssistantView() {
     return new HomeAssistantView();
 }
-
-

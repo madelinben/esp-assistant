@@ -1,112 +1,113 @@
+#pragma once
 /**
  * @file DisplayDriver.h
- * @brief Hardware driver for ST7789 360x360 circular display
- * 
- * Low-level display driver with double-buffering for ESP32-S3 Touch LCD.
- * Part of Hardware Abstraction Layer (HAL).
+ * @brief Hardware abstraction layer for the ST77916 QSPI display
+ *
+ * This class provides a clean interface for display operations,
+ * hiding the low-level ST77916 QSPI driver implementation.
+ *
+ * Follows the Singleton pattern as there is only one display.
  */
 
-#ifndef DISPLAY_DRIVER_H
-#define DISPLAY_DRIVER_H
+#include <stdint.h>
+#include <stdbool.h>
 
-#include <TFT_eSPI.h>
-#include "config/Config.h"
+// Display constants
+constexpr int SCREEN_WIDTH = 360;
+constexpr int SCREEN_HEIGHT = 360;
+constexpr int SCREEN_CENTER_X = SCREEN_WIDTH / 2;
+constexpr int SCREEN_CENTER_Y = SCREEN_HEIGHT / 2;
+constexpr int SCREEN_RADIUS = SCREEN_WIDTH / 2;
 
-/**
- * @class DisplayDriver
- * @brief Singleton hardware driver for display management
- * 
- * Handles low-level display operations including initialization,
- * double-buffering, and frame rendering. This is the HAL layer.
- */
+// Color definitions (RGB565 format)
+constexpr uint16_t COLOR_BLACK = 0x0000;
+constexpr uint16_t COLOR_WHITE = 0xFFFF;
+constexpr uint16_t COLOR_RED = 0xF800;
+constexpr uint16_t COLOR_GREEN = 0x07E0;
+constexpr uint16_t COLOR_BLUE = 0x001F;
+constexpr uint16_t COLOR_CYAN = 0x07FF;
+constexpr uint16_t COLOR_MAGENTA = 0xF81F;
+constexpr uint16_t COLOR_YELLOW = 0xFFE0;
+constexpr uint16_t COLOR_ORANGE = 0xFB20;
+
 class DisplayDriver {
 public:
     /**
-     * @brief Get singleton instance
+     * @brief Get the singleton instance
+     * @return Reference to the DisplayDriver instance
      */
     static DisplayDriver& getInstance();
 
     /**
-     * @brief Initialize display hardware
-     * @return true if successful
+     * @brief Initialize the display hardware
+     * @return true if initialization successful
      */
     bool init();
 
     /**
-     * @brief Set display brightness
-     * @param brightness Level 0-255
+     * @brief Check if display is initialized
+     * @return true if initialized
+     */
+    bool isInitialized() const { return m_initialized; }
+
+    /**
+     * @brief Fill the entire screen with a solid color
+     * @param color RGB565 color value
+     */
+    void fillScreen(uint16_t color);
+
+    /**
+     * @brief Fill a rectangular region with a solid color
+     * @param x Start X coordinate
+     * @param y Start Y coordinate
+     * @param width Width of region
+     * @param height Height of region
+     * @param color RGB565 color value
+     */
+    void fillRect(int x, int y, int width, int height, uint16_t color);
+
+    /**
+     * @brief Draw a bitmap to the screen
+     * @param x Start X coordinate
+     * @param y Start Y coordinate
+     * @param width Width of bitmap
+     * @param height Height of bitmap
+     * @param data Pointer to RGB565 pixel data
+     */
+    void drawBitmap(int x, int y, int width, int height, const uint16_t* data);
+
+    /**
+     * @brief Set backlight brightness
+     * @param brightness 0-100 (percentage)
      */
     void setBrightness(uint8_t brightness);
 
     /**
-     * @brief Get TFT instance for direct drawing
+     * @brief Get current backlight brightness
+     * @return Current brightness 0-100
      */
-    TFT_eSPI* getTFT() { return &m_tft; }
+    uint8_t getBrightness() const { return m_brightness; }
 
     /**
-     * @brief Get sprite for double-buffering
+     * @brief Turn display on or off
+     * @param on true to turn on, false to turn off
      */
-    TFT_eSprite* getSprite() { return m_sprite; }
+    void setDisplayOn(bool on);
 
     /**
-     * @brief Swap buffers and display frame
+     * @brief Get the esp_lcd panel handle for advanced operations
+     * @return Panel handle (opaque pointer)
      */
-    void swapBuffers();
+    void* getPanelHandle() const;
 
-    /**
-     * @brief Clear buffer
-     */
-    void clear(uint16_t color = 0x0000);
-
-    /**
-     * @brief Draw circular border around screen edge
-     * @param color Border color
-     * @param width Border width in pixels
-     */
-    void drawCircularBorder(uint16_t color = BORDER_COLOR, uint16_t width = BORDER_WIDTH);
-
-    /**
-     * @brief Draw curved text along circular path
-     * @param text Text to draw
-     * @param angleStart Starting angle (degrees, 0 = top)
-     * @param radius Radius for text placement
-     * @param color Text color
-     */
-    void drawCurvedText(const char* text, float angleStart, float radius, uint16_t color);
-
-    /**
-     * @brief Check if coordinate is inside circular display
-     * @param x X coordinate
-     * @param y Y coordinate
-     * @return true if inside circle
-     */
-    bool isInsideCircle(int16_t x, int16_t y) const;
-
-    /**
-     * @brief Draw pixel only if inside circular bounds
-     */
-    void drawPixelClipped(int16_t x, int16_t y, uint16_t color);
-
-    /**
-     * @brief Fill circle clipped to display bounds
-     */
-    void fillCircleClipped(int16_t x, int16_t y, int16_t r, uint16_t color);
-
-    // Screen constants
-    const int WIDTH = SCREEN_WIDTH;
-    const int HEIGHT = SCREEN_HEIGHT;
-    const int RADIUS = SCREEN_RADIUS;
+    // Prevent copying
+    DisplayDriver(const DisplayDriver&) = delete;
+    DisplayDriver& operator=(const DisplayDriver&) = delete;
 
 private:
     DisplayDriver();
     ~DisplayDriver();
-    DisplayDriver(const DisplayDriver&) = delete;
-    DisplayDriver& operator=(const DisplayDriver&) = delete;
 
-    TFT_eSPI m_tft;
-    TFT_eSprite* m_sprite;
     bool m_initialized;
+    uint8_t m_brightness;
 };
-
-#endif // DISPLAY_DRIVER_H
-

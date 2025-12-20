@@ -1,17 +1,18 @@
 /**
  * @file FrameBuffer.h
  * @brief Frame buffer with double-buffering support
- * 
+ *
  * Manages double-buffering for flicker-free display updates.
  * Implements dirty region tracking for optimized rendering.
  * Part of Hardware Abstraction Layer (HAL).
+ *
+ * Works with DisplayDriver and ST77916 QSPI display.
  */
 
 #ifndef FRAME_BUFFER_H
 #define FRAME_BUFFER_H
 
 #include <Arduino.h>
-#include <TFT_eSPI.h>
 #include "config/Config.h"
 
 /**
@@ -29,7 +30,7 @@ struct DirtyRegion {
 /**
  * @class FrameBuffer
  * @brief Double-buffering frame buffer manager
- * 
+ *
  * Features:
  * - Double-buffering (front/back buffers)
  * - Dirty region tracking
@@ -41,9 +42,8 @@ class FrameBuffer {
 public:
     /**
      * @brief Constructor
-     * @param tft Pointer to TFT_eSPI instance
      */
-    FrameBuffer(TFT_eSPI* tft);
+    FrameBuffer();
 
     /**
      * @brief Destructor
@@ -57,6 +57,12 @@ public:
     bool init();
 
     /**
+     * @brief Check if initialized
+     * @return true if initialized
+     */
+    bool isInitialized() const { return m_initialized; }
+
+    /**
      * @brief Begin frame rendering (switch to back buffer)
      */
     void beginFrame();
@@ -68,16 +74,60 @@ public:
     void endFrame(bool fullUpdate = false);
 
     /**
-     * @brief Get current drawing sprite (back buffer)
-     * @return Pointer to sprite
+     * @brief Get current drawing buffer (back buffer)
+     * @return Pointer to pixel buffer
      */
-    TFT_eSprite* getSprite() { return m_backBuffer; }
+    uint16_t* getBuffer() { return m_backBuffer; }
 
     /**
      * @brief Clear back buffer
      * @param color Fill color
      */
     void clear(uint16_t color = 0x0000);
+
+    /**
+     * @brief Set pixel in back buffer
+     * @param x X coordinate
+     * @param y Y coordinate
+     * @param color RGB565 color
+     */
+    void setPixel(int16_t x, int16_t y, uint16_t color);
+
+    /**
+     * @brief Get pixel from back buffer
+     * @param x X coordinate
+     * @param y Y coordinate
+     * @return RGB565 color
+     */
+    uint16_t getPixel(int16_t x, int16_t y);
+
+    /**
+     * @brief Fill rectangle in back buffer
+     * @param x X coordinate
+     * @param y Y coordinate
+     * @param w Width
+     * @param h Height
+     * @param color RGB565 color
+     */
+    void fillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color);
+
+    /**
+     * @brief Draw horizontal line
+     * @param x X coordinate
+     * @param y Y coordinate
+     * @param w Width
+     * @param color RGB565 color
+     */
+    void drawHLine(int16_t x, int16_t y, int16_t w, uint16_t color);
+
+    /**
+     * @brief Draw vertical line
+     * @param x X coordinate
+     * @param y Y coordinate
+     * @param h Height
+     * @param color RGB565 color
+     */
+    void drawVLine(int16_t x, int16_t y, int16_t h, uint16_t color);
 
     /**
      * @brief Mark region as dirty (needs redraw)
@@ -132,24 +182,25 @@ public:
      */
     float getFPS() const;
 
+    // Screen dimensions
+    static const int WIDTH = SCREEN_WIDTH;
+    static const int HEIGHT = SCREEN_HEIGHT;
+
 private:
     void swapBuffers();
-    void updateDirtyRegions();
+    void pushToDisplay();
 
-    TFT_eSPI* m_tft;
-    TFT_eSprite* m_frontBuffer;
-    TFT_eSprite* m_backBuffer;
-    
+    uint16_t* m_frontBuffer;
+    uint16_t* m_backBuffer;
+
     DirtyRegion m_dirtyRegion;
     bool m_dirtyTracking;
-    
+
     uint32_t m_frameCount;
     uint32_t m_frameTime;
     uint32_t m_lastFrameTime;
-    
+
     bool m_initialized;
 };
 
 #endif // FRAME_BUFFER_H
-
-

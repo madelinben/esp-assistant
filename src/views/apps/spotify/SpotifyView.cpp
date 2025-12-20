@@ -4,7 +4,9 @@
  */
 
 #include "views/apps/spotify/SpotifyView.h"
+#include <TFT_eSPI.h>
 #include "hardware/display/DisplayDriver.h"
+#include "controllers/apps/spotify/SpotifyController.h"
 
 SpotifyView::SpotifyView()
     : m_controller(nullptr)
@@ -14,7 +16,7 @@ SpotifyView::SpotifyView()
     , m_isDragging(false)
     , m_lastUpdate(0)
     , m_updateInterval(1000) {
-    
+
     m_isActive = false;
     m_lastTouch = {0, 0, false, 0};
 }
@@ -30,7 +32,7 @@ SpotifyView::~SpotifyView() {
 
 void SpotifyView::onEnter() {
     DEBUG_PRINTLN("[SpotifyView] Entering...");
-    
+
     m_isActive = true;
     m_currentTab = SpotifyTab::PLAYBACK;
     m_controller = &SpotifyController::getInstance();
@@ -43,12 +45,12 @@ void SpotifyView::onEnter() {
 
     // Create sliders
     if (!m_volumeSlider) {
-        m_volumeSlider = new CircularSlider(SCREEN_CENTER_X, SCREEN_CENTER_Y, 120);
+        m_volumeSlider = new CircularSlider(SCREEN_CENTER_X, SCREEN_CENTER_Y, 120, 100);
         m_volumeSlider->setColors(TFT_DARKGREY, TFT_GREEN, TFT_WHITE);
     }
 
     if (!m_seekSlider) {
-        m_seekSlider = new CircularSlider(SCREEN_CENTER_X, SCREEN_CENTER_Y, 120);
+        m_seekSlider = new CircularSlider(SCREEN_CENTER_X, SCREEN_CENTER_Y, 120, 100);
         m_seekSlider->setColors(TFT_DARKGREY, TFT_BLUE, TFT_WHITE);
     }
 
@@ -90,12 +92,12 @@ void SpotifyView::update() {
 void SpotifyView::render() {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // Clear background
     sprite->fillSprite(TFT_BLACK);
-    
+
     // TODO: Draw gradient background based on album art colors
 
     // Draw circular border
@@ -125,10 +127,10 @@ void SpotifyView::render() {
     sprite->setTextColor(m_currentTab == SpotifyTab::PLAYBACK ? TFT_WHITE : TFT_DARKGREY);
     sprite->setTextDatum(BC_DATUM);
     sprite->drawString("PLAY", SCREEN_CENTER_X - 60, tabY);
-    
+
     sprite->setTextColor(m_currentTab == SpotifyTab::VOLUME ? TFT_WHITE : TFT_DARKGREY);
     sprite->drawString("VOL", SCREEN_CENTER_X, tabY);
-    
+
     sprite->setTextColor(m_currentTab == SpotifyTab::SEEK ? TFT_WHITE : TFT_DARKGREY);
     sprite->drawString("SEEK", SCREEN_CENTER_X + 60, tabY);
 }
@@ -136,14 +138,14 @@ void SpotifyView::render() {
 void SpotifyView::renderAlbumArt() {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     // TODO: Download and display actual album art
     // For now, draw a placeholder circle
     sprite->fillCircle(SCREEN_CENTER_X, SCREEN_CENTER_Y - 20, 60, TFT_DARKGREY);
     sprite->drawCircle(SCREEN_CENTER_X, SCREEN_CENTER_Y - 20, 60, TFT_WHITE);
-    
+
     // Draw play/pause icon
     SpotifyTrack* track = m_controller ? m_controller->getCurrentTrack() : nullptr;
     if (track && track->isPlaying()) {
@@ -162,7 +164,7 @@ void SpotifyView::renderAlbumArt() {
 void SpotifyView::renderTrackInfo() {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite || !m_controller) return;
 
     SpotifyTrack* track = m_controller->getCurrentTrack();
@@ -190,7 +192,7 @@ void SpotifyView::renderTrackInfo() {
 void SpotifyView::renderPlaybackControls() {
     DisplayDriver& display = DisplayDriver::getInstance();
     TFT_eSprite* sprite = display.getSprite();
-    
+
     if (!sprite) return;
 
     int16_t controlY = SCREEN_HEIGHT - 80;
@@ -368,5 +370,3 @@ void SpotifyView::handlePlaybackTouch(int16_t x, int16_t y) {
 PageView* createSpotifyView() {
     return new SpotifyView();
 }
-
-
