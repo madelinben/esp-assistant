@@ -1,8 +1,9 @@
 /**
  * @file LoginView.h
- * @brief Login page view with user selection grid - MVC View Layer
+ * @brief Login page view with user profile and PIN entry trigger - MVC View Layer
  * 
- * User selection screen displaying user profiles in hexagonal grid.
+ * Displays user profile image centered on screen with username below.
+ * Tapping the profile navigates to PIN entry view.
  * Part of MVC architecture - View layer (page).
  */
 
@@ -10,20 +11,20 @@
 #define LOGIN_VIEW_H
 
 #include "controllers/NavigationController.h"
-#include "views/layouts/HexagonalGrid.h"
 #include "services/DatabaseService.h"
 #include "services/AuthService.h"
+#include "models/User.h"
+#include "utils/SvgLoader.h"
 
 /**
  * @class LoginView
- * @brief User selection/login page
+ * @brief User login page with profile display
  * 
  * Features:
- * - Hexagonal grid of user profiles
- * - Profile image + username
- * - Tap to login
- * - Drag to scroll (if many users)
- * - Visual feedback on selection
+ * - Circular profile image centered on screen
+ * - Username displayed below image
+ * - Fallback icon when no profile image
+ * - Tap profile to navigate to PIN entry
  */
 class LoginView : public PageView {
 public:
@@ -46,14 +47,18 @@ public:
     const char* getName() const override { return "Login"; }
 
 private:
-    void loadUsers();
-    void createUserIcon(User* user);
-    void onUserSelected(int userId);
+    void loadUserProfile();
+    void drawProfileImage();
+    void drawUsername();
+    void onProfileTapped();
+    bool isPointInProfile(int16_t x, int16_t y) const;
     
-    HexagonalGrid* m_grid;
-    TouchPoint m_lastTouch;
-    bool m_isDragging;
-    int m_selectedUserId;
+    User* m_user;
+    RenderedIcon* m_profileIcon;
+    bool m_useDefaultIcon;
+    int m_profileRadius;
+    int m_profileCenterX;
+    int m_profileCenterY;
 };
 
 /**

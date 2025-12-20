@@ -66,14 +66,14 @@ Following established MVC structure per constitution:
 
 ### Implementation for User Story 1
 
-- [ ] T016 [US1] Create LoginView header with interface per contracts in include/views/pages/LoginView.h
-- [ ] T017 [US1] Implement LoginView constructor and destructor in src/views/pages/LoginView.cpp
-- [ ] T018 [US1] Implement loadUserProfile() to fetch user from database in src/views/pages/LoginView.cpp
-- [ ] T019 [US1] Implement drawProfileImage() with circular mask in src/views/pages/LoginView.cpp
-- [ ] T020 [US1] Implement drawUsername() centered below image in src/views/pages/LoginView.cpp
-- [ ] T021 [US1] Implement fallback icon loading when no profile image in src/views/pages/LoginView.cpp
-- [ ] T022 [US1] Implement render() combining profile and username in src/views/pages/LoginView.cpp
-- [ ] T023 [US1] Update main.cpp to show LoginView after health check in src/main.cpp
+- [x] T016 [US1] Create LoginView header with interface per contracts in include/views/pages/LoginView.h
+- [x] T017 [US1] Implement LoginView constructor and destructor in src/views/pages/LoginView.cpp
+- [x] T018 [US1] Implement loadUserProfile() to fetch user from database in src/views/pages/LoginView.cpp
+- [x] T019 [US1] Implement drawProfileImage() with circular mask in src/views/pages/LoginView.cpp
+- [x] T020 [US1] Implement drawUsername() centered below image in src/views/pages/LoginView.cpp
+- [x] T021 [US1] Implement fallback icon loading when no profile image in src/views/pages/LoginView.cpp
+- [x] T022 [US1] Implement render() combining profile and username in src/views/pages/LoginView.cpp
+- [x] T023 [US1] Update main.cpp to show LoginView after health check in src/main.cpp
 
 **Checkpoint**: User Story 1 complete - login screen displays user profile and name
 
@@ -89,17 +89,17 @@ Following established MVC structure per constitution:
 
 ### Implementation for User Story 2
 
-- [ ] T024 [US2] Create PinEntryView header with interface per contracts in include/views/pages/PinEntryView.h
-- [ ] T025 [US2] Implement PinEntryView constructor (userId param) in src/views/pages/PinEntryView.cpp
-- [ ] T026 [US2] Implement drawPinDots() showing 4 indicators in src/views/pages/PinEntryView.cpp
-- [ ] T027 [US2] Implement drawNumberPad() with circular button layout in src/views/pages/PinEntryView.cpp
-- [ ] T028 [US2] Implement onDigitPressed() to append digit in src/views/pages/PinEntryView.cpp
-- [ ] T029 [US2] Implement onDeletePressed() to remove last digit in src/views/pages/PinEntryView.cpp
-- [ ] T030 [US2] Implement validatePin() using AuthController in src/views/pages/PinEntryView.cpp
-- [ ] T031 [US2] Implement showError() with shake animation in src/views/pages/PinEntryView.cpp
-- [ ] T032 [US2] Implement handleTouch() for button detection in src/views/pages/PinEntryView.cpp
-- [ ] T033 [US2] Add onProfileTapped() to LoginView to navigate to PinEntryView in src/views/pages/LoginView.cpp
-- [ ] T034 [US2] Implement lockout display when MAX_ATTEMPTS exceeded in src/views/pages/PinEntryView.cpp
+- [x] T024 [US2] Create PinEntryView header with interface per contracts in include/views/pages/PinEntryView.h
+- [x] T025 [US2] Implement PinEntryView constructor (userId param) in src/views/pages/PinEntryView.cpp
+- [x] T026 [US2] Implement drawPinDots() showing 4 indicators in src/views/pages/PinEntryView.cpp
+- [x] T027 [US2] Implement drawNumberPad() with circular button layout in src/views/pages/PinEntryView.cpp
+- [x] T028 [US2] Implement onDigitPressed() to append digit in src/views/pages/PinEntryView.cpp
+- [x] T029 [US2] Implement onDeletePressed() to remove last digit in src/views/pages/PinEntryView.cpp
+- [x] T030 [US2] Implement validatePin() using AuthController in src/views/pages/PinEntryView.cpp
+- [x] T031 [US2] Implement showError() with shake animation in src/views/pages/PinEntryView.cpp
+- [x] T032 [US2] Implement handleTouch() for button detection in src/views/pages/PinEntryView.cpp
+- [x] T033 [US2] Add onProfileTapped() to LoginView to navigate to PinEntryView in src/views/pages/LoginView.cpp
+- [x] T034 [US2] Implement lockout display when MAX_ATTEMPTS exceeded in src/views/pages/PinEntryView.cpp
 
 **Checkpoint**: User Story 2 complete - PIN entry works with validation and error feedback
 
@@ -115,17 +115,17 @@ Following established MVC structure per constitution:
 
 ### Implementation for User Story 3
 
-- [ ] T035 [US3] Create HomeMenuView header with interface per contracts in include/views/pages/HomeMenuView.h
-- [ ] T036 [US3] Implement HomeMenuView constructor and app loading in src/views/pages/HomeMenuView.cpp
-- [ ] T037 [US3] Implement loadUserApps() from database in src/views/pages/HomeMenuView.cpp
-- [ ] T038 [US3] Implement loadAppIcons() with SvgLoader and fallback in src/views/pages/HomeMenuView.cpp
-- [ ] T039 [US3] Implement getAppPosition() with polar coordinate math in src/views/pages/HomeMenuView.cpp
-- [ ] T040 [US3] Implement drawHexagonalGrid() with center + ring layout in src/views/pages/HomeMenuView.cpp
-- [ ] T041 [US3] Implement drawAppIcon() with size scaling per ring in src/views/pages/HomeMenuView.cpp
-- [ ] T042 [US3] Implement getAppAtPosition() for hit testing in src/views/pages/HomeMenuView.cpp
-- [ ] T043 [US3] Implement onAppTapped() to navigate to app view in src/views/pages/HomeMenuView.cpp
-- [ ] T044 [US3] Implement handleTouch() for TAP events in src/views/pages/HomeMenuView.cpp
-- [ ] T045 [US3] Update PinEntryView to navigate to HomeMenuView on success in src/views/pages/PinEntryView.cpp
+- [x] T035 [US3] Create HomeMenuView header with interface per contracts in include/views/pages/HomeMenuView.h
+- [x] T036 [US3] Implement HomeMenuView constructor and app loading in src/views/pages/HomeMenuView.cpp
+- [x] T037 [US3] Implement loadUserApps() from database in src/views/pages/HomeMenuView.cpp
+- [x] T038 [US3] Implement loadAppIcons() with SvgLoader and fallback in src/views/pages/HomeMenuView.cpp
+- [x] T039 [US3] Implement getAppPosition() with polar coordinate math in src/views/pages/HomeMenuView.cpp
+- [x] T040 [US3] Implement drawHexagonalGrid() with center + ring layout in src/views/pages/HomeMenuView.cpp
+- [x] T041 [US3] Implement drawAppIcon() with size scaling per ring in src/views/pages/HomeMenuView.cpp
+- [x] T042 [US3] Implement getAppAtPosition() for hit testing in src/views/pages/HomeMenuView.cpp
+- [x] T043 [US3] Implement onAppTapped() to navigate to app view in src/views/pages/HomeMenuView.cpp
+- [x] T044 [US3] Implement handleTouch() for TAP events in src/views/pages/HomeMenuView.cpp
+- [x] T045 [US3] Update PinEntryView to navigate to HomeMenuView on success in src/views/pages/PinEntryView.cpp
 - [ ] T046 [US3] Create placeholder AppView for navigation testing in include/views/pages/AppView.h
 
 **Checkpoint**: User Story 3 complete - home menu displays and app tap navigation works
@@ -142,14 +142,14 @@ Following established MVC structure per constitution:
 
 ### Implementation for User Story 4
 
-- [ ] T047 [US4] Implement handleDrag() for DRAG_START, DRAG_MOVE, DRAG_END in src/views/pages/HomeMenuView.cpp
-- [ ] T048 [US4] Add scroll offset tracking (m_scrollOffsetX, m_scrollOffsetY) in src/views/pages/HomeMenuView.cpp
-- [ ] T049 [US4] Implement snapToNearestApp() for smooth snap on drag end in src/views/pages/HomeMenuView.cpp
-- [ ] T050 [US4] Add momentum scrolling with velocity decay in src/views/pages/HomeMenuView.cpp
-- [ ] T051 [US4] Update drawHexagonalGrid() to apply scroll offset in src/views/pages/HomeMenuView.cpp
-- [ ] T052 [US4] Update getAppPosition() to return offset-adjusted positions in src/views/pages/HomeMenuView.cpp
-- [ ] T053 [US4] Implement update() for animation frames in src/views/pages/HomeMenuView.cpp
-- [ ] T054 [US4] Add back navigation gesture (swipe right) in src/views/pages/HomeMenuView.cpp
+- [x] T047 [US4] Implement handleDrag() for DRAG_START, DRAG_MOVE, DRAG_END in src/views/pages/HomeMenuView.cpp
+- [x] T048 [US4] Add scroll offset tracking (m_scrollOffsetX, m_scrollOffsetY) in src/views/pages/HomeMenuView.cpp
+- [x] T049 [US4] Implement snapToNearestApp() for smooth snap on drag end in src/views/pages/HomeMenuView.cpp
+- [x] T050 [US4] Add momentum scrolling with velocity decay in src/views/pages/HomeMenuView.cpp
+- [x] T051 [US4] Update drawHexagonalGrid() to apply scroll offset in src/views/pages/HomeMenuView.cpp
+- [x] T052 [US4] Update getAppPosition() to return offset-adjusted positions in src/views/pages/HomeMenuView.cpp
+- [x] T053 [US4] Implement update() for animation frames in src/views/pages/HomeMenuView.cpp
+- [x] T054 [US4] Add back navigation gesture (swipe right) in src/views/pages/HomeMenuView.cpp
 
 **Checkpoint**: User Story 4 complete - drag/scroll navigation works with smooth animations
 

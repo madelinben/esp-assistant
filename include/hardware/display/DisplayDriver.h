@@ -77,6 +77,51 @@ public:
     void drawBitmap(int x, int y, int width, int height, const uint16_t* data);
 
     /**
+     * @brief Draw a single pixel
+     * @param x X coordinate
+     * @param y Y coordinate
+     * @param color RGB565 color value
+     */
+    void drawPixel(int x, int y, uint16_t color);
+
+    /**
+     * @brief Draw a filled circle
+     * @param cx Center X coordinate
+     * @param cy Center Y coordinate
+     * @param radius Circle radius
+     * @param color RGB565 color value
+     */
+    void fillCircle(int cx, int cy, int radius, uint16_t color);
+
+    /**
+     * @brief Draw a circle outline
+     * @param cx Center X coordinate
+     * @param cy Center Y coordinate
+     * @param radius Circle radius
+     * @param color RGB565 color value
+     */
+    void drawCircle(int cx, int cy, int radius, uint16_t color);
+
+    /**
+     * @brief Draw text at position
+     * @param x X position
+     * @param y Y position
+     * @param text Text string to draw
+     * @param color Text color (RGB565)
+     * @param size Text size multiplier (1-4)
+     */
+    void drawText(int x, int y, const char* text, uint16_t color, uint8_t size = 1);
+
+    /**
+     * @brief Draw centered text
+     * @param y Y position
+     * @param text Text string to draw
+     * @param color Text color (RGB565)
+     * @param size Text size multiplier (1-4)
+     */
+    void drawCenteredText(int y, const char* text, uint16_t color, uint8_t size = 1);
+
+    /**
      * @brief Set backlight brightness
      * @param brightness 0-100 (percentage)
      */
