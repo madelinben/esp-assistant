@@ -145,3 +145,14 @@ void AuthController::refreshSession() {
     m_session.refresh();
 }
 
+// ========================================
+// Session timeout handling
+// ========================================
+
+void AuthController::checkSessionTimeout() {
+    if (isAuthenticated() && isSessionExpired()) {
+        DEBUG_PRINTLN("[AuthController] Session expired - logging out");
+        logout();
+    }
+}
+

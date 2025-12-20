@@ -134,6 +134,12 @@ public:
      * @return Reference to current session
      */
     UserSession& getSession() { return m_session; }
+    
+    /**
+     * @brief Check if session has timed out and logout if so
+     * @note Call this periodically from main loop
+     */
+    void checkSessionTimeout();
 
 private:
     AuthController();
