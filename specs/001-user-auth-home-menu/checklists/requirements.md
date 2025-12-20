@@ -1,7 +1,7 @@
 # Specification Quality Checklist: User Authentication & Home Menu
 
-**Purpose**: Validate specification completeness and quality before proceeding to planning  
-**Created**: 2025-12-20  
+**Purpose**: Validate specification completeness and quality before proceeding to planning
+**Created**: 2025-12-20
 **Feature**: [spec.md](../spec.md)
 
 ## Content Quality
@@ -48,4 +48,3 @@
 3. **Grid Layout**: Apple Watch style with one center app and hexagonal arrangement
 4. **Lockout Policy**: 3 failed attempts triggers cooldown (documented as edge case)
 5. **Fallback Icons**: Required for both missing user images and app icons
-
