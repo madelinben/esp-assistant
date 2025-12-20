@@ -1,6 +1,6 @@
 # Research: User Authentication & Home Menu
 
-**Feature**: 001-user-auth-home-menu  
+**Feature**: 001-user-auth-home-menu
 **Date**: 2025-12-20
 
 ## Research Tasks
@@ -9,7 +9,7 @@
 
 **Decision**: Use same PBKDF2-based hashing as passwords with shorter iteration count
 
-**Rationale**: 
+**Rationale**:
 - Consistent with existing password hashing in AuthService
 - PBKDF2 is proven and available on ESP32
 - 4-digit PIN has limited entropy, so salt is essential
@@ -168,4 +168,3 @@ None - all technical decisions resolved.
 | NavigationController | src/controllers | ⚠️ Needs stack impl |
 | DatabaseService | src/services | ✅ Exists |
 | User model | src/models | ⚠️ Needs session state |
-

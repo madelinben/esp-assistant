@@ -1,6 +1,6 @@
 # Quickstart: User Authentication & Home Menu
 
-**Feature**: 001-user-auth-home-menu  
+**Feature**: 001-user-auth-home-menu
 **Date**: 2025-12-20
 
 ## Prerequisites
@@ -27,9 +27,9 @@ Or manually in SQLite:
 
 ```sql
 -- Generate hash externally, then:
-UPDATE users 
-SET pin_hash = 'your_generated_hash', 
-    pin_salt = 'your_salt' 
+UPDATE users
+SET pin_hash = 'your_generated_hash',
+    pin_salt = 'your_salt'
 WHERE id = 1;
 ```
 
@@ -143,4 +143,3 @@ python3 -m platformio device monitor --baud 115200
 - [ ] Tapping app navigates to app view
 - [ ] Dragging pans the grid smoothly
 - [ ] Navigation back to home works
-

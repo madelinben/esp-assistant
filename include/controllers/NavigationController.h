@@ -97,6 +97,40 @@ public:
     size_t getStackDepth() const { return m_stack.size(); }
 
     /**
+     * @brief Push a page view directly onto the stack
+     * @param view Page view to push
+     */
+    void push(PageView* view);
+
+    /**
+     * @brief Pop current page from stack
+     * @return true if successful
+     */
+    bool pop();
+
+    /**
+     * @brief Pop all pages and return to root
+     */
+    void popToRoot();
+
+    /**
+     * @brief Replace current page with new page
+     * @param view New page view
+     */
+    void replace(PageView* view);
+
+    /**
+     * @brief Navigate back (alias for pop)
+     * @return true if successful
+     */
+    bool navigateBack() { return pop(); }
+
+    /**
+     * @brief Navigate to home (alias for popToRoot)
+     */
+    void navigateHome() { popToRoot(); }
+
+    /**
      * @brief Register a route
      * @param route Route to register
      */

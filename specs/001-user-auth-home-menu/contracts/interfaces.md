@@ -1,6 +1,6 @@
 # Interface Contracts: User Authentication & Home Menu
 
-**Feature**: 001-user-auth-home-menu  
+**Feature**: 001-user-auth-home-menu
 **Date**: 2025-12-20
 
 ## View Interfaces
@@ -13,18 +13,18 @@ All page views implement this interface.
 class PageView {
 public:
     virtual ~PageView() = default;
-    
+
     // Lifecycle
     virtual void onEnter() = 0;      // Called when view becomes active
     virtual void onExit() = 0;       // Called when view is replaced
-    
+
     // Frame loop
     virtual void update() = 0;       // Called each frame for logic
     virtual void render() = 0;       // Called each frame for drawing
-    
+
     // Input
     virtual void handleTouch(TouchEvent event) = 0;
-    
+
     // Identification
     virtual const char* getName() const = 0;
 };
@@ -37,20 +37,20 @@ class LoginView : public PageView {
 public:
     LoginView();
     ~LoginView();
-    
+
     void onEnter() override;
     void onExit() override;
     void update() override;
     void render() override;
     void handleTouch(TouchEvent event) override;
     const char* getName() const override { return "Login"; }
-    
+
 private:
     void loadUserProfile();
     void drawProfileImage();
     void drawUsername();
     void onProfileTapped();
-    
+
     User* m_user;
     uint16_t* m_profileBitmap;  // Cached profile image
     bool m_useDefaultIcon;
@@ -64,14 +64,14 @@ class PinEntryView : public PageView {
 public:
     PinEntryView(int userId);
     ~PinEntryView();
-    
+
     void onEnter() override;
     void onExit() override;
     void update() override;
     void render() override;
     void handleTouch(TouchEvent event) override;
     const char* getName() const override { return "PinEntry"; }
-    
+
 private:
     void drawNumberPad();
     void drawPinDots();
@@ -81,7 +81,7 @@ private:
     void validatePin();
     void showError();
     void showSuccess();
-    
+
     int m_userId;
     char m_enteredPin[5];  // 4 digits + null
     int m_pinLength;
@@ -98,14 +98,14 @@ class HomeMenuView : public PageView {
 public:
     HomeMenuView();
     ~HomeMenuView();
-    
+
     void onEnter() override;
     void onExit() override;
     void update() override;
     void render() override;
     void handleTouch(TouchEvent event) override;
     const char* getName() const override { return "HomeMenu"; }
-    
+
 private:
     void loadUserApps();
     void loadAppIcons();
@@ -116,7 +116,7 @@ private:
     void snapToNearestApp();
     Point getAppPosition(int index);
     int getAppAtPosition(int x, int y);
-    
+
     std::vector<App*> m_apps;
     std::map<std::string, uint16_t*> m_iconCache;
     int m_centerAppIndex;
@@ -137,25 +137,25 @@ private:
 class AuthController {
 public:
     static AuthController& getInstance();
-    
+
     // Authentication
     bool validatePin(int userId, const char* pin);
     bool isAuthenticated() const;
     int getAuthenticatedUserId() const;
     void logout();
-    
+
     // Lockout
     bool isLocked(int userId) const;
     int getRemainingLockSeconds(int userId) const;
     void recordFailedAttempt(int userId);
     void clearFailedAttempts(int userId);
-    
+
     // Session
     void startSession(int userId);
     void endSession();
     bool isSessionExpired() const;
     void refreshSession();
-    
+
 private:
     AuthController();
     UserSession m_session;
@@ -170,28 +170,28 @@ private:
 class NavigationController {
 public:
     static NavigationController& getInstance();
-    
+
     // Stack operations
     void push(PageView* view);
     void pop();
     void popToRoot();
     void replace(PageView* view);
-    
+
     // Access
     PageView* current() const;
     int stackDepth() const;
     bool canGoBack() const;
-    
+
     // Registration
     void setHomeView(PageView* home);
     void registerAppView(const char* appName, PageView* (*factory)());
-    
+
     // Navigation
     void navigateTo(const char* route);
     void navigateToApp(const char* appName);
     void navigateBack();
     void navigateHome();
-    
+
 private:
     NavigationController();
     std::vector<PageView*> m_viewStack;
@@ -210,27 +210,27 @@ private:
 class AuthService {
 public:
     static AuthService& getInstance();
-    
+
     // Existing methods
     bool login(int userId, const char* password);
     bool login(int userId);  // Session-based
     void logout();
     bool isLoggedIn() const;
     int getCurrentUserId() const;
-    
+
     // New PIN methods
     bool validatePin(int userId, const char* pin);
     bool setPin(int userId, const char* pin);
     bool hasPin(int userId) const;
-    
+
 private:
     AuthService();
-    
+
     // Hashing
     String hashPin(const char* pin, const char* salt);
     String generateSalt();
     bool compareHash(const char* input, const char* storedHash, const char* salt);
-    
+
     int m_currentUserId;
     bool m_isLoggedIn;
 };
@@ -295,4 +295,3 @@ struct TouchPoint {
 // Session
 #define SESSION_TIMEOUT_MS 300000  // 5 minutes
 ```
-

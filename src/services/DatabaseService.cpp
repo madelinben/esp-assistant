@@ -250,6 +250,64 @@ bool DatabaseService::deleteUser(int id) {
     return executeSQL(sql);
 }
 
+// PIN operations
+String DatabaseService::getUserPinHash(int userId) const {
+    if (!m_initialized) return "";
+
+    String sql = "SELECT pin_hash FROM users WHERE id = " + String(userId) + ";";
+
+    sqlite3_stmt* stmt;
+    if (sqlite3_prepare_v2(m_db, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+        return "";
+    }
+
+    String hash = "";
+    if (sqlite3_step(stmt) == SQLITE_ROW) {
+        const char* text = (const char*)sqlite3_column_text(stmt, 0);
+        if (text != nullptr) {
+            hash = String(text);
+        }
+    }
+
+    sqlite3_finalize(stmt);
+    return hash;
+}
+
+String DatabaseService::getUserPinSalt(int userId) const {
+    if (!m_initialized) return "";
+
+    String sql = "SELECT pin_salt FROM users WHERE id = " + String(userId) + ";";
+
+    sqlite3_stmt* stmt;
+    if (sqlite3_prepare_v2(m_db, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+        return "";
+    }
+
+    String salt = "";
+    if (sqlite3_step(stmt) == SQLITE_ROW) {
+        const char* text = (const char*)sqlite3_column_text(stmt, 0);
+        if (text != nullptr) {
+            salt = String(text);
+        }
+    }
+
+    sqlite3_finalize(stmt);
+    return salt;
+}
+
+bool DatabaseService::setUserPin(int userId, const String& hash, const String& salt) {
+    if (!m_initialized) return false;
+
+    String sql = "UPDATE users SET pin_hash = '" + hash + "', pin_salt = '" + salt +
+                 "' WHERE id = " + String(userId) + ";";
+
+    bool success = executeSQL(sql);
+    if (success) {
+        DEBUG_PRINTF("[DatabaseService] PIN set for user %d\n", userId);
+    }
+    return success;
+}
+
 // App configuration operations
 bool DatabaseService::saveAppConfig(const AppConfig& config) {
     if (!m_initialized) return false;
