@@ -126,7 +126,7 @@ Following established MVC structure per constitution:
 - [x] T043 [US3] Implement onAppTapped() to navigate to app view in src/views/pages/HomeMenuView.cpp
 - [x] T044 [US3] Implement handleTouch() for TAP events in src/views/pages/HomeMenuView.cpp
 - [x] T045 [US3] Update PinEntryView to navigate to HomeMenuView on success in src/views/pages/PinEntryView.cpp
-- [ ] T046 [US3] Create placeholder AppView for navigation testing in include/views/pages/AppView.h
+- [x] T046 [US3] Create placeholder AppView for navigation testing in include/views/pages/AppView.h
 
 **Checkpoint**: User Story 3 complete - home menu displays and app tap navigation works
 
@@ -159,11 +159,11 @@ Following established MVC structure per constitution:
 
 **Purpose**: Improvements that affect multiple user stories
 
-- [ ] T055 Add session timeout returning to LoginView in src/controllers/AuthController.cpp
-- [ ] T056 [P] Verify all fallback icons load correctly in src/views/pages/LoginView.cpp
-- [ ] T057 [P] Verify all fallback icons load correctly in src/views/pages/HomeMenuView.cpp
-- [ ] T058 Optimize icon rendering to minimize heap allocation in src/utils/SvgLoader.cpp
-- [ ] T059 Add serial logging for debug output across all views in src/views/pages/*.cpp
+- [x] T055 Add session timeout returning to LoginView in src/controllers/AuthController.cpp
+- [x] T056 [P] Verify all fallback icons load correctly in src/views/pages/LoginView.cpp
+- [x] T057 [P] Verify all fallback icons load correctly in src/views/pages/HomeMenuView.cpp
+- [x] T058 Optimize icon rendering to minimize heap allocation in src/utils/SvgLoader.cpp
+- [x] T059 Add serial logging for debug output across all views in src/views/pages/*.cpp
 - [ ] T060 Run build and fix any linter warnings in all source files
 - [ ] T061 Run quickstart.md validation on hardware device
 
