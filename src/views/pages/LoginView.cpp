@@ -1,57 +1,49 @@
 /**
  * @file LoginView.cpp
  * @brief Implementation of LoginView
+ * 
+ * Displays user profile image and username, with tap to enter PIN.
  */
 
 #include "views/pages/LoginView.h"
-#include <TFT_eSPI.h>
 #include "hardware/display/DisplayDriver.h"
 #include "controllers/NavigationController.h"
-#include "utils/AssetManager.h"
+#include "controllers/TouchController.h"
+#include "views/pages/PinEntryView.h"
+#include "config/Config.h"
 
-// Global callback helpers for user selection
-struct UserCallbackData {
-    int userId;
-    LoginView* view;
-};
-
-static std::vector<UserCallbackData*> g_userCallbacks;
+// Profile display constants
+static const int PROFILE_RADIUS = 60;
+static const int PROFILE_CENTER_Y_OFFSET = -30;  // Above center
+static const int USERNAME_Y_OFFSET = 50;         // Below profile
 
 LoginView::LoginView()
-    : m_grid(nullptr)
-    , m_isDragging(false)
-    , m_selectedUserId(-1) {
-
+    : m_user(nullptr)
+    , m_profileIcon(nullptr)
+    , m_useDefaultIcon(true)
+    , m_profileRadius(PROFILE_RADIUS)
+    , m_profileCenterX(SCREEN_CENTER_X)
+    , m_profileCenterY(SCREEN_CENTER_Y + PROFILE_CENTER_Y_OFFSET) {
+    
     m_isActive = false;
-    m_lastTouch = {0, 0, false, 0};
 }
 
 LoginView::~LoginView() {
-    if (m_grid) {
-        delete m_grid;
+    if (m_user) {
+        delete m_user;
+        m_user = nullptr;
     }
-
-    // Clean up callbacks
-    for (auto* data : g_userCallbacks) {
-        delete data;
-    }
-    g_userCallbacks.clear();
+    // Don't delete m_profileIcon - it's cached in SvgLoader
 }
 
 void LoginView::onEnter() {
     DEBUG_PRINTLN("[LoginView] Entering...");
-
+    
     m_isActive = true;
-    m_selectedUserId = -1;
-
-    // Create hexagonal grid
-    if (!m_grid) {
-        m_grid = new HexagonalGrid(SCREEN_CENTER_X, SCREEN_CENTER_Y);
-    }
-
-    // Load users from database
-    loadUsers();
-
+    
+    // Load user profile from database
+    loadUserProfile();
+    
     DEBUG_PRINTLN("[LoginView] Entered");
 }
 
@@ -61,178 +53,179 @@ void LoginView::onExit() {
 }
 
 void LoginView::update() {
-    // Update logic if needed
+    // No update logic needed for static login screen
 }
 
 void LoginView::render() {
     DisplayDriver& display = DisplayDriver::getInstance();
-    TFT_eSprite* sprite = display.getSprite();
-
-    if (!sprite) return;
-
-    // Clear background
-    sprite->fillSprite(TFT_BLACK);
-
-    // Draw circular border
-    sprite->drawCircle(SCREEN_CENTER_X, SCREEN_CENTER_Y, SCREEN_RADIUS, TFT_BLUE);
-    sprite->drawCircle(SCREEN_CENTER_X, SCREEN_CENTER_Y, SCREEN_RADIUS - 1, TFT_BLUE);
-
-    // Draw title
-    sprite->setTextColor(TFT_WHITE);
-    sprite->setTextDatum(TC_DATUM);
-    sprite->drawString("SELECT USER", SCREEN_CENTER_X, 20);
-
-    // Draw hexagonal grid of users
-    if (m_grid) {
-        m_grid->render(display.getTFT());
-    }
-
-    // Draw instruction text
-    sprite->setTextDatum(BC_DATUM);
-    sprite->setTextColor(TFT_DARKGREY);
-    sprite->drawString("Tap to login", SCREEN_CENTER_X, SCREEN_HEIGHT - 20);
+    
+    // Clear to dark background
+    display.fillScreen(COLOR_BACKGROUND);
+    
+    // Draw circular border around screen edge
+    display.drawCircle(SCREEN_CENTER_X, SCREEN_CENTER_Y, SCREEN_RADIUS - 2, COLOR_BLUE);
+    display.drawCircle(SCREEN_CENTER_X, SCREEN_CENTER_Y, SCREEN_RADIUS - 3, COLOR_BLUE);
+    
+    // Draw profile image
+    drawProfileImage();
+    
+    // Draw username
+    drawUsername();
+    
+    // Draw instruction text at bottom
+    display.drawCenteredText(SCREEN_HEIGHT - 40, "TAP TO LOGIN", COLOR_TEXT_DIM, 1);
 }
 
 void LoginView::handleTouch(TouchEvent event) {
-    TouchController& touchCtrl = TouchController::getInstance();
-    TouchPoint currentTouch = touchCtrl.getCurrentTouch();
-
-    switch (event) {
-        case TouchEvent::TAP:
-            if (m_grid) {
-                m_grid->handleTap(currentTouch.x, currentTouch.y);
-            }
-            break;
-
-        case TouchEvent::DRAG_START:
-            m_isDragging = true;
-            break;
-
-        case TouchEvent::DRAG_MOVE:
-            if (m_isDragging && m_grid) {
-                int16_t deltaX = currentTouch.x - m_lastTouch.x;
-                int16_t deltaY = currentTouch.y - m_lastTouch.y;
-                m_grid->handleDrag(deltaX, deltaY);
-            }
-            break;
-
-        case TouchEvent::DRAG_END:
-            m_isDragging = false;
-            break;
-
-        default:
-            break;
+    if (event == TAP) {
+        TouchController& touchCtrl = TouchController::getInstance();
+        TouchPoint touch = touchCtrl.getCurrentTouch();
+        
+        DEBUG_PRINTF("[LoginView] Tap at (%d, %d)\n", touch.x, touch.y);
+        
+        // Check if tap is on profile
+        if (isPointInProfile(touch.x, touch.y)) {
+            onProfileTapped();
+        }
     }
-
-    m_lastTouch = currentTouch;
 }
 
-void LoginView::loadUsers() {
-    if (!m_grid) return;
-
-    DEBUG_PRINTLN("[LoginView] Loading users...");
-
-    // Clear existing users
-    m_grid->clear();
-
-    // Clean up old callbacks
-    for (auto* data : g_userCallbacks) {
-        delete data;
+void LoginView::loadUserProfile() {
+    DEBUG_PRINTLN("[LoginView] Loading user profile...");
+    
+    // Clean up previous user
+    if (m_user) {
+        delete m_user;
+        m_user = nullptr;
     }
-    g_userCallbacks.clear();
-
-    // Get all users from database
+    
+    // Get first active user from database
     int userCount = 0;
     User** users = DatabaseService::getInstance().getAllUsers(userCount);
-
-    if (userCount == 0) {
-        DEBUG_PRINTLN("[LoginView] No users found!");
-
-        // TODO: Show "Create User" button
-        GridItem item;
-        item.label = "Create User";
-        item.icon = nullptr;
-        item.backgroundColor = TFT_DARKGREEN;
-        item.onTap = []() {
-            DEBUG_PRINTLN("[LoginView] Create user tapped");
-            // TODO: Navigate to user creation page
-        };
-        item.userData = nullptr;
-        m_grid->addItem(item);
-    } else {
-        // Load users into grid
-        for (int i = 0; i < userCount; i++) {
-            createUserIcon(users[i]);
-            delete users[i];  // Clean up
-        }
-        delete[] users;
+    
+    if (userCount == 0 || !users) {
+        DEBUG_PRINTLN("[LoginView] No users found in database!");
+        m_useDefaultIcon = true;
+        return;
     }
-
-    DEBUG_PRINTF("[LoginView] Loaded %d users\n", m_grid->getItemCount());
+    
+    // Use first user (for single-user device)
+    m_user = users[0];
+    
+    // Clean up the rest
+    for (int i = 1; i < userCount; i++) {
+        delete users[i];
+    }
+    delete[] users;
+    
+    DEBUG_PRINTF("[LoginView] Loaded user: %s (ID: %d)\n", 
+                 m_user->getUsername().c_str(), m_user->getId());
+    
+    // Try to load profile image
+    String profilePath = m_user->getProfileImagePath();
+    if (!profilePath.isEmpty()) {
+        m_profileIcon = SvgLoader::getInstance().loadIconWithFallback(
+            profilePath.c_str(),
+            ASSET_ICONS_APPS_PATH "/user-fallback.svg",
+            PROFILE_RADIUS * 2,
+            PROFILE_RADIUS * 2,
+            COLOR_BACKGROUND
+        );
+        m_useDefaultIcon = (m_profileIcon == nullptr);
+    } else {
+        // Load fallback icon
+        m_profileIcon = SvgLoader::getInstance().loadIcon(
+            ASSET_ICONS_APPS_PATH "/user-fallback.svg",
+            PROFILE_RADIUS * 2,
+            PROFILE_RADIUS * 2,
+            COLOR_BACKGROUND
+        );
+        m_useDefaultIcon = true;
+    }
+    
+    DEBUG_PRINTF("[LoginView] Profile icon: %s\n", 
+                 m_useDefaultIcon ? "using fallback" : "loaded");
 }
 
-void LoginView::createUserIcon(User* user) {
-    if (!user || !user->isValid()) return;
-
-    // Create callback data
-    UserCallbackData* callbackData = new UserCallbackData();
-    callbackData->userId = user->getId();
-    callbackData->view = this;
-    g_userCallbacks.push_back(callbackData);
-
-    // Get profile picture path
-    String profilePath = AssetManager::getInstance().getUserProfilePath(
-        user->getUsername().c_str()
-    );
-
-    // Check if profile picture exists
-    bool hasProfilePic = AssetManager::getInstance().assetExists(profilePath.c_str());
-    if (hasProfilePic) {
-        DEBUG_PRINTF("[LoginView] Found profile picture: %s\n", profilePath.c_str());
-    } else {
-        DEBUG_PRINTF("[LoginView] No profile picture for user: %s\n", user->getUsername().c_str());
+void LoginView::drawProfileImage() {
+    DisplayDriver& display = DisplayDriver::getInstance();
+    
+    // Draw profile circle background
+    display.fillCircle(m_profileCenterX, m_profileCenterY, m_profileRadius, COLOR_PRIMARY);
+    
+    // Draw profile border
+    display.drawCircle(m_profileCenterX, m_profileCenterY, m_profileRadius, COLOR_CYAN);
+    display.drawCircle(m_profileCenterX, m_profileCenterY, m_profileRadius + 1, COLOR_CYAN);
+    
+    // Draw profile icon (if loaded)
+    if (m_profileIcon) {
+        SvgLoader::getInstance().drawIconCircular(
+            m_profileIcon, 
+            m_profileCenterX, 
+            m_profileCenterY, 
+            m_profileRadius - 5
+        );
+    } else if (m_useDefaultIcon) {
+        // Draw simple user silhouette as fallback
+        // Head
+        display.fillCircle(m_profileCenterX, m_profileCenterY - 15, 18, COLOR_WHITE);
+        // Body (semicircle at bottom)
+        for (int y = 10; y < m_profileRadius - 10; y++) {
+            int halfWidth = (int)sqrt((m_profileRadius - 10) * (m_profileRadius - 10) - 
+                                       (y - 10) * (y - 10));
+            if (halfWidth > 0) {
+                display.fillRect(m_profileCenterX - halfWidth, m_profileCenterY + y, 
+                               halfWidth * 2, 1, COLOR_WHITE);
+            }
+        }
     }
+}
 
-    // Create grid item
-    GridItem item;
-    item.label = user->getUsername().c_str();
-    item.icon = nullptr;  // TODO: Load and decode profile image when image loading is implemented
-    item.backgroundColor = TFT_NAVY;
-    item.userData = callbackData;
+void LoginView::drawUsername() {
+    DisplayDriver& display = DisplayDriver::getInstance();
+    
+    if (m_user) {
+        const char* username = m_user->getUsername().c_str();
+        display.drawCenteredText(m_profileCenterY + m_profileRadius + USERNAME_Y_OFFSET, 
+                                 username, COLOR_TEXT, 2);
+    } else {
+        display.drawCenteredText(m_profileCenterY + m_profileRadius + USERNAME_Y_OFFSET, 
+                                 "NO USER", COLOR_WARNING, 2);
+    }
+}
 
-    // Set callback
-    item.onTap = [callbackData]() {
-        DEBUG_PRINTF("[LoginView] User tapped: %d\n", callbackData->userId);
-
-        // Attempt login
-        if (AuthService::getInstance().login(callbackData->userId)) {
-            DEBUG_PRINTLN("[LoginView] Login successful!");
-
-            // Navigate to home
+void LoginView::onProfileTapped() {
+    DEBUG_PRINTLN("[LoginView] Profile tapped!");
+    
+    if (!m_user) {
+        DEBUG_PRINTLN("[LoginView] No user to authenticate");
+        return;
+    }
+    
+    // Check if user has PIN set
+    if (!AuthService::getInstance().hasPin(m_user->getId())) {
+        DEBUG_PRINTLN("[LoginView] User has no PIN, logging in directly...");
+        
+        // Login without PIN
+        if (AuthService::getInstance().login(m_user->getId())) {
+            DEBUG_PRINTLN("[LoginView] Direct login successful, navigating to home...");
             NavigationController::getInstance().navigateTo("/", true);
         } else {
-            DEBUG_PRINTLN("[LoginView] Login failed!");
-            // TODO: Show error message
+            DEBUG_PRINTLN("[LoginView] Direct login failed!");
         }
-    };
-
-    m_grid->addItem(item);
+        return;
+    }
+    
+    // Navigate to PIN entry view
+    DEBUG_PRINTLN("[LoginView] Navigating to PIN entry...");
+    PinEntryView* pinView = new PinEntryView(m_user->getId());
+    NavigationController::getInstance().push(pinView);
 }
 
-void LoginView::onUserSelected(int userId) {
-    m_selectedUserId = userId;
-
-    DEBUG_PRINTF("[LoginView] User selected: %d\n", userId);
-
-    // Attempt login
-    if (AuthService::getInstance().login(userId)) {
-        DEBUG_PRINTLN("[LoginView] Login successful!");
-
-        // Navigate to home
-        NavigationController::getInstance().navigateTo("/", true);
-    } else {
-        DEBUG_PRINTLN("[LoginView] Login failed!");
-    }
+bool LoginView::isPointInProfile(int16_t x, int16_t y) const {
+    int dx = x - m_profileCenterX;
+    int dy = y - m_profileCenterY;
+    return (dx * dx + dy * dy) <= (m_profileRadius * m_profileRadius);
 }
 
 PageView* createLoginView() {
