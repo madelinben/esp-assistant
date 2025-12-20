@@ -24,8 +24,8 @@ Follow-up TODOs: None
 
 This is an embedded systems project for the **Waveshare ESP32-S3-Touch-LCD-1.85C** device, creating a personal assistant with a 360×360 circular touchscreen display, microphone, speakers, and various app integrations.
 
-**Target Device**: ESP32-S3-Touch-LCD-1.85C by Waveshare  
-**Framework**: PlatformIO with Arduino-ESP32 v3.x (ESP-IDF 5.x)  
+**Target Device**: ESP32-S3-Touch-LCD-1.85C by Waveshare
+**Framework**: PlatformIO with Arduino-ESP32 v3.x (ESP-IDF 5.x)
 **Language**: C++ (C++11 or later)
 
 ---
@@ -258,14 +258,14 @@ The `AssetManager` utility validates and loads assets at runtime.
 
 ### Prohibited Practices
 
-❌ Global object initialization with I/O (causes boot loop)  
-❌ Hardcoded credentials, SSIDs, URLs, or API keys in source files  
-❌ Hardcoded secrets in scripts (use .env or user input)  
-❌ Blocking calls in main loop  
-❌ TFT_eSPI library (incompatible with ST77916 QSPI)  
-❌ Creating files outside established structure  
-❌ Modifying constitution without explicit approval  
-❌ Creating additional MD files (only README.md allowed)  
+❌ Global object initialization with I/O (causes boot loop)
+❌ Hardcoded credentials, SSIDs, URLs, or API keys in source files
+❌ Hardcoded secrets in scripts (use .env or user input)
+❌ Blocking calls in main loop
+❌ TFT_eSPI library (incompatible with ST77916 QSPI)
+❌ Creating files outside established structure
+❌ Modifying constitution without explicit approval
+❌ Creating additional MD files (only README.md allowed)
 ❌ Committing .env file to version control
 
 ---
