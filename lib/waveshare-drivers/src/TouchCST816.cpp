@@ -80,17 +80,23 @@ uint8_t Touch_Read_Data(void) {
 
     if (buf[0] != 0x00) {
         touch_data.gesture = (CST816_Gesture)buf[0];
+    } else {
+        touch_data.gesture = CST816_GESTURE_NONE;
     }
-    if (buf[1] != 0x00) {
-        noInterrupts();
-        touch_data.points = (uint8_t)buf[1];
-        if (touch_data.points > CST816_LCD_TOUCH_MAX_POINTS) {
-            touch_data.points = CST816_LCD_TOUCH_MAX_POINTS;
-        }
+
+    // ALWAYS update points - this is critical for detecting touch release
+    noInterrupts();
+    touch_data.points = (uint8_t)buf[1];
+    if (touch_data.points > CST816_LCD_TOUCH_MAX_POINTS) {
+        touch_data.points = CST816_LCD_TOUCH_MAX_POINTS;
+    }
+    // Only update x/y when there's an active touch
+    if (touch_data.points > 0) {
         touch_data.x = ((buf[2] & 0x0F) << 8) + buf[3];
         touch_data.y = ((buf[4] & 0x0F) << 8) + buf[5];
-        interrupts();
     }
+    interrupts();
+
     return true;
 }
 

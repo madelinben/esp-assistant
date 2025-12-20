@@ -1,7 +1,7 @@
 /**
  * @file AuthService.h
  * @brief Authentication service - MVC Service Layer
- * 
+ *
  * Manages user authentication, session management, and multi-user support.
  * Part of MVC architecture - Service layer.
  */
@@ -16,7 +16,7 @@
 /**
  * @class AuthService
  * @brief Singleton service for user authentication
- * 
+ *
  * Features:
  * - User login/logout
  * - PIN-based authentication
@@ -40,7 +40,7 @@ public:
     // ========================================
     // Session-based login (existing)
     // ========================================
-    
+
     /**
      * @brief Login user by ID (session-based, no PIN)
      * @param userId User ID
@@ -74,7 +74,7 @@ public:
     // ========================================
     // PIN-based authentication (new)
     // ========================================
-    
+
     /**
      * @brief Validate user PIN
      * @param userId User ID
@@ -82,7 +82,7 @@ public:
      * @return true if PIN is correct
      */
     bool validatePin(int userId, const char* pin);
-    
+
     /**
      * @brief Set user PIN
      * @param userId User ID
@@ -90,59 +90,59 @@ public:
      * @return true if successful
      */
     bool setPin(int userId, const char* pin);
-    
+
     /**
      * @brief Check if user has a PIN set
      * @param userId User ID
      * @return true if user has PIN configured
      */
     bool hasPin(int userId) const;
-    
+
     // ========================================
     // Lockout management
     // ========================================
-    
+
     /**
      * @brief Check if user is locked out
      * @param userId User ID
      * @return true if locked out
      */
     bool isLocked(int userId) const;
-    
+
     /**
      * @brief Get remaining lockout seconds
      * @param userId User ID
      * @return Seconds remaining, 0 if not locked
      */
     int getRemainingLockSeconds(int userId) const;
-    
+
     /**
      * @brief Record a failed PIN attempt
      * @param userId User ID
      */
     void recordFailedAttempt(int userId);
-    
+
     /**
      * @brief Clear failed attempts for user
      * @param userId User ID
      */
     void clearFailedAttempts(int userId);
-    
+
     // ========================================
     // Session management
     // ========================================
-    
+
     /**
      * @brief Get current session
      * @return Reference to session object
      */
     UserSession& getSession() { return m_session; }
-    
+
     /**
      * @brief Refresh session activity timestamp
      */
     void refreshSession();
-    
+
     /**
      * @brief Check if session has expired
      * @return true if expired
@@ -166,5 +166,3 @@ private:
 };
 
 #endif // AUTH_SERVICE_H
-
-

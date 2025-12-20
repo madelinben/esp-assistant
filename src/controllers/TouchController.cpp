@@ -5,6 +5,7 @@
 
 #include "controllers/TouchController.h"
 #include "config/Config.h"
+#include "hardware/display/DisplayDriver.h"  // For SCREEN_CENTER_X/Y, SCREEN_RADIUS
 
 #define TAP_MAX_DURATION 300
 #define LONG_PRESS_DURATION 800

@@ -1,7 +1,7 @@
 /**
  * @file HomeMenuView.h
  * @brief Apple Watch style home menu with hexagonal grid - MVC View Layer
- * 
+ *
  * Displays apps in a hexagonal grid with one centered app and rings of
  * apps around it. Supports drag to scroll and tap to launch.
  * Part of MVC architecture - View layer (page).
@@ -41,7 +41,7 @@ struct Point {
 /**
  * @class HomeMenuView
  * @brief Apple Watch style home menu
- * 
+ *
  * Features:
  * - Hexagonal grid layout with center + rings
  * - Center app is largest, rings get smaller
@@ -74,26 +74,26 @@ private:
     // Data loading
     void loadUserApps();
     void loadAppIcons();
-    
+
     // Drawing
     void drawHexagonalGrid();
     void drawAppIcon(int index, int x, int y, int size);
-    
+
     // Position calculations
     Point getAppPosition(int index);
     int getAppAtPosition(int x, int y);
     int getRingForIndex(int index);
     int getIconSizeForRing(int ring);
-    
+
     // Interaction
     void onAppTapped(int appIndex);
     void handleDrag(int16_t deltaX, int16_t deltaY);
     void snapToNearestApp();
-    
+
     // Apps
     std::vector<AppItem> m_apps;
     int m_centerAppIndex;
-    
+
     // Scroll state
     float m_scrollOffsetX;
     float m_scrollOffsetY;
@@ -103,7 +103,7 @@ private:
     TouchPoint m_dragStart;
     TouchPoint m_lastDragPoint;
     unsigned long m_lastUpdateTime;
-    
+
     // Animation
     bool m_isSnapping;
     float m_snapTargetX;
@@ -117,4 +117,3 @@ private:
 PageView* createHomeMenuView();
 
 #endif // HOME_MENU_VIEW_H
-

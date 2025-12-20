@@ -28,10 +28,10 @@
 #define FEATURE_SERIAL_DEBUG        1   // Basic serial output
 #define FEATURE_GPIO_INIT           1   // GPIO setup
 #define FEATURE_DISPLAY_INIT        1   // Display driver (uses esp_lcd ST77916)
-#define FEATURE_TOUCH_INIT          0   // Touch driver
+#define FEATURE_TOUCH_INIT          1   // Touch driver (CST816T)
 #define FEATURE_AUDIO_INIT          0   // Audio driver
-#define FEATURE_STORAGE_INIT        0   // SD card
-#define FEATURE_DATABASE_INIT       0   // SQLite database
+#define FEATURE_STORAGE_INIT        1   // SD card (required for database)
+#define FEATURE_DATABASE_INIT       1   // SQLite database
 #define FEATURE_WIFI_INIT           0   // WiFi connectivity
 #define FEATURE_SERVICES_INIT       0   // App services
 #define FEATURE_APP_INIT            0   // Full app
@@ -263,11 +263,8 @@
 // ============================================================================
 
 // Display Dimensions (for circular 360x360 display)
-#define SCREEN_WIDTH        360
-#define SCREEN_HEIGHT       360
-#define SCREEN_RADIUS       180
-#define SCREEN_CENTER_X     180
-#define SCREEN_CENTER_Y     180
+// NOTE: SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_RADIUS, SCREEN_CENTER_X/Y
+// are defined as constexpr in DisplayDriver.h - use those instead
 
 // Performance
 #define TARGET_FPS          30
@@ -310,8 +307,8 @@
 #define TAP_MAX_DURATION    300  // ms
 
 // Database Configuration
-#define DB_PATH             "/db/esp-assistant.db"  // Path on SD card
-#define DB_ENCRYPTION_KEY   "CHANGE_ME_IN_PRODUCTION"  // TODO: Implement secure key storage
+#define DB_PATH             "/database/esp-assistant.db"  // Path on SD card (matches data/ folder)
+// Note: Encryption key is auto-generated and stored securely in ESP32 NVS (see DatabaseService)
 
 // Asset Configuration
 #define ASSET_BASE_PATH         "/assets"

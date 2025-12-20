@@ -1,7 +1,7 @@
 /**
  * @file SvgLoader.h
  * @brief SVG icon loading and rendering utility
- * 
+ *
  * Loads SVG icons from SD card and pre-renders them to RGB565 bitmaps
  * for fast display on the ESP32 screen.
  */
@@ -28,7 +28,7 @@ struct RenderedIcon {
 /**
  * @class SvgLoader
  * @brief Singleton utility for loading and rendering SVG icons
- * 
+ *
  * Features:
  * - Load SVG files from SD card
  * - Pre-render to RGB565 bitmaps at specified size
@@ -57,7 +57,7 @@ public:
      * @param bgColor Background color for transparency
      * @return Pointer to rendered icon or nullptr on failure
      */
-    RenderedIcon* loadIcon(const char* path, int16_t targetWidth, int16_t targetHeight, 
+    RenderedIcon* loadIcon(const char* path, int16_t targetWidth, int16_t targetHeight,
                            uint16_t bgColor = COLOR_BACKGROUND);
 
     /**
@@ -140,26 +140,26 @@ private:
     SvgLoader& operator=(const SvgLoader&) = delete;
 
     // SVG parsing helpers
-    bool parseSvg(const char* svgContent, int16_t targetWidth, int16_t targetHeight, 
+    bool parseSvg(const char* svgContent, int16_t targetWidth, int16_t targetHeight,
                   uint16_t* outputBuffer, uint16_t bgColor);
-    void parseCircle(const char* attrs, uint16_t* buffer, int16_t w, int16_t h, 
+    void parseCircle(const char* attrs, uint16_t* buffer, int16_t w, int16_t h,
                      uint16_t color, float scale);
-    void parseRect(const char* attrs, uint16_t* buffer, int16_t w, int16_t h, 
+    void parseRect(const char* attrs, uint16_t* buffer, int16_t w, int16_t h,
                    uint16_t color, float scale);
-    void parsePath(const char* attrs, uint16_t* buffer, int16_t w, int16_t h, 
+    void parsePath(const char* attrs, uint16_t* buffer, int16_t w, int16_t h,
                    uint16_t color, float scale);
-    
+
     // Color conversion
     uint16_t colorToRgb565(const char* colorStr);
     uint16_t hexToRgb565(const char* hex);
 
     // Rendering helpers
-    void fillCircle(uint16_t* buffer, int16_t w, int16_t h, 
+    void fillCircle(uint16_t* buffer, int16_t w, int16_t h,
                     int16_t cx, int16_t cy, int16_t r, uint16_t color);
     void fillRect(uint16_t* buffer, int16_t w, int16_t h,
                   int16_t x, int16_t y, int16_t rw, int16_t rh, uint16_t color);
     void drawLine(uint16_t* buffer, int16_t w, int16_t h,
-                  int16_t x0, int16_t y0, int16_t x1, int16_t y1, 
+                  int16_t x0, int16_t y0, int16_t x1, int16_t y1,
                   uint16_t color, int16_t thickness);
 
     // Generate cache key
@@ -170,4 +170,3 @@ private:
 };
 
 #endif // SVG_LOADER_H
-

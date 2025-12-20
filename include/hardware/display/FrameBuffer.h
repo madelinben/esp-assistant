@@ -14,6 +14,7 @@
 
 #include <Arduino.h>
 #include "config/Config.h"
+#include "hardware/display/DisplayDriver.h"  // For SCREEN_WIDTH, SCREEN_HEIGHT
 
 /**
  * @struct DirtyRegion

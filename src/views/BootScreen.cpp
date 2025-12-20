@@ -7,29 +7,21 @@
  */
 
 #include "views/BootScreen.h"
-#include "hardware/gpio-expander/TCA9554PWR.h"
+#include "TCA9554PWR.h"  // From waveshare-drivers library
 #include "config/Config.h"
 #include <driver/spi_master.h>
 #include <esp_lcd_panel_io.h>
 #include <esp_lcd_panel_ops.h>
-#include "hardware/display/esp_lcd_st77916.h"
+#include "esp_lcd_st77916.h"  // From waveshare-drivers library
 
-// Display configuration
+// Display configuration - use Config.h values
 #define LCD_WIDTH                   360
 #define LCD_HEIGHT                  360
 #define LCD_SPI_HOST                SPI2_HOST
-#define LCD_SPI_SCK                 40
-#define LCD_SPI_DATA0               46
-#define LCD_SPI_DATA1               45
-#define LCD_SPI_DATA2               42
-#define LCD_SPI_DATA3               41
-#define LCD_SPI_CS                  21
-#define LCD_TE                      18
-#define LCD_BACKLIGHT_PIN           5
-#define LCD_BL_PWM_CHANNEL          1
-#define LCD_BL_PWM_FREQ             20000
-#define LCD_BL_PWM_RESOLUTION       10
-#define LCD_BL_PWM_DUTY             800  // 78% brightness
+#define LCD_BACKLIGHT_PIN           LCD_BL
+#define LCD_BL_PWM_CHANNEL          LCD_BL_CHANNEL
+#define LCD_BL_PWM_FREQ             LCD_BL_FREQ
+#define LCD_BL_DUTY                 200  // 78% of 255 (8-bit resolution)
 
 // Global panel handle
 static esp_lcd_panel_handle_t panel_handle = NULL;
@@ -51,17 +43,16 @@ bool initBootScreen() {
     Serial.println("[Boot] Step 3: Reset display via EXIO2...");
 
     // 3. Reset display via I/O expander
-    Set_EXIO(TCA9554_LCD_RST, Low);
+    Set_EXIO(EXIO_PIN2, Low);   // LCD Reset is on EXIO_PIN2
     delay(10);
-    Set_EXIO(TCA9554_LCD_RST, High);
+    Set_EXIO(EXIO_PIN2, High);
     delay(50);
 
     Serial.println("[Boot] Step 4: Initialize backlight PWM...");
 
-    // 4. Initialize backlight PWM
-    ledcSetup(LCD_BL_PWM_CHANNEL, LCD_BL_PWM_FREQ, LCD_BL_PWM_RESOLUTION);
-    ledcAttachPin(LCD_BACKLIGHT_PIN, LCD_BL_PWM_CHANNEL);
-    ledcWrite(LCD_BL_PWM_CHANNEL, LCD_BL_PWM_DUTY);
+    // 4. Initialize backlight PWM (ESP32 Arduino 3.x API)
+    ledcAttach(LCD_BACKLIGHT_PIN, LCD_BL_PWM_FREQ, LCD_BL_RES);
+    ledcWrite(LCD_BACKLIGHT_PIN, LCD_BL_DUTY);
 
     Serial.println("[Boot] Step 5: Configure TE pin...");
 
@@ -143,7 +134,7 @@ bool initBootScreen() {
     esp_lcd_panel_init(panel_handle);
     delay(120);
 
-    esp_lcd_panel_disp_off(panel_handle, false);  // Turn ON
+    esp_lcd_panel_disp_on_off(panel_handle, true);  // Turn ON
     delay(50);
 
     Serial.println("[Boot] ✓ Display initialized successfully!");

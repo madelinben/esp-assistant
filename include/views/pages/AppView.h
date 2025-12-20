@@ -1,7 +1,7 @@
 /**
  * @file AppView.h
  * @brief Base app view placeholder for navigation testing - MVC View Layer
- * 
+ *
  * Simple placeholder view that displays the app name.
  * Used for testing navigation before app implementations are complete.
  */
@@ -15,7 +15,7 @@
 /**
  * @class AppView
  * @brief Placeholder view for apps
- * 
+ *
  * Features:
  * - Displays app name
  * - Shows "Coming Soon" message
@@ -53,4 +53,3 @@ PageView* createSlackView();
 PageView* createHomeAssistantView();
 
 #endif // APP_VIEW_H
-
