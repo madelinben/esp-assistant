@@ -355,7 +355,7 @@ except Exception as e:
 
     Write-Host "`n"
     Write-Host "Users in database:" -ForegroundColor Cyan
-    Write-Host "──────────────────────────────────────────────" -ForegroundColor Cyan
+    Write-Host "----------------------------------------------" -ForegroundColor Cyan
 
     foreach ($line in $result) {
         if ($line -match "^(\d+)\|(.+)\|(.+)\|(\d+)\|(\d+)$") {
@@ -364,7 +364,7 @@ except Exception as e:
             Write-Host "  Display Name: $($matches[3])"
             $active = if ($matches[5] -eq "1") { "Yes" } else { "No" }
             Write-Host "  Active: $active"
-            Write-Host "──────────────────────────────────────────────" -ForegroundColor Cyan
+            Write-Host "----------------------------------------------" -ForegroundColor Cyan
         }
     }
     Write-Host "`n"
