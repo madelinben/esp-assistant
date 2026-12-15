@@ -1,0 +1,19 @@
+name: firmware-build
+# Informational: compiles the ESP32-S3 firmware with PlatformIO. It has not been run by the person who added it,
+# so a failure here may come from the existing project setup (platform download, upload_port, missing assets).
+on:
+  pull_request:
+  push:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install platformio
+      - run: pio run

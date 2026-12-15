@@ -1,0 +1,6 @@
+{
+  "name": "alfred_core",
+  "version": "0.1.0",
+  "description": "Platform-independent core for Alfred: animated eyes and mouth (physics, expressions, blinking), a software renderer for RGB565 buffers, and calendar alert rules. No Arduino or ESP headers, so it is unit tested on a PC.",
+  "build": { "flags": ["-std=gnu++17"] }
+}

@@ -1,5 +1,7 @@
 # ESP32-S3 Touch LCD Assistant
 
+> **Alfred** (new): animated eyes and calendar "time to move" alerts. Logic is tested on a PC: `make test`, `make preview`. See [specs/002-alfred-eyes-notifications](specs/002-alfred-eyes-notifications/spec.md).
+
 A personal assistant application for the **Waveshare ESP32-S3-Touch-LCD-1.85C** device featuring a 360×360 circular touchscreen display with app integrations for Slack, Spotify, Home Assistant, and more.
 
 ---
